@@ -37,12 +37,7 @@ extension Pipeline {
       guard !Task.isCancelled else { break }
       guard let recordID = try? await adoptReturnedIdentity(envelope.identity),
         let correction = try? await correct(
-          CorrectionRequest(
-            recordID: recordID,
-            label: .inbox,
-            scope: .address,
-            searchesAccount: false
-          ),
+          CorrectionIntent.good.request(recordID: recordID, searchesAccount: false),
           adapter: adapter,
           message: try? MIMEParser().parse(envelope.raw)
         )

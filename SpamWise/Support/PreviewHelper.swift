@@ -105,7 +105,7 @@ enum PreviewHelper {
       ),
       AuditEvent(
         revision: 3,
-        change: .corrected(scope: .address, sender: "news@club.example", label: .inbox)
+        change: .corrected(scope: .address, sender: "news@club.example", label: .inbox, intent: .good)
       )
     ]
   }

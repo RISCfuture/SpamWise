@@ -96,7 +96,7 @@ extension AuditEvent.Change {
         String(localized: "Removed the content rule for \(field.localizedTitle) “\(pattern)”")
       case .contentRulesImported(let count):
         String(localized: "Imported content rules: \(count)")
-      case let .corrected(scope, sender, label):
+      case let .corrected(scope, sender, label, _):
         Self.correction(scope: scope, sender: sender, label: label)
       case .backupRestored: String(localized: "Restored portable learning state; actions paused")
       case let .corpusImported(count, label):

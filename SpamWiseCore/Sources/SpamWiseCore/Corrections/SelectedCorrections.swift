@@ -28,7 +28,32 @@ extension Pipeline {
 
    The message's record is saved with the correction, so a correction that fails leaves no
    record. A Review annotation that SpamWise left on the message is removed like one on a
-   corrected Activity record. Corrections given the same `batch` are undone together.
+   corrected Activity record, and the category of the record that claimed the message's action
+   becomes the example's category. Corrections given the same `batch` are undone together.
+   */
+  public func correct(
+    envelope: MailEnvelope,
+    intent: CorrectionIntent,
+    scope: RuleScope = .address,
+    adapter: (any MailClientAdapter)? = nil,
+    trainingPlanID: String? = nil,
+    batch: CorrectionBatch? = nil
+  ) async throws -> DecisionRecord {
+    try await correct(
+      envelope: envelope,
+      requesting: intent,
+      scope: scope,
+      adapter: adapter,
+      trainingPlanID: trainingPlanID,
+      batch: batch
+    )
+  }
+
+  /**
+   Corrects an explicitly selected message to a label, as the user's intent for that label.
+
+   Inbox is Good and Junk is Unwanted Sender; Review keeps its Inbox-with-annotation behavior.
+   See ``correct(envelope:intent:scope:adapter:trainingPlanID:batch:)``.
    */
   public func correct(
     envelope: MailEnvelope,
@@ -37,6 +62,24 @@ extension Pipeline {
     adapter: (any MailClientAdapter)? = nil,
     trainingPlanID: String? = nil,
     batch: CorrectionBatch? = nil
+  ) async throws -> DecisionRecord {
+    try await correct(
+      envelope: envelope,
+      requesting: CorrectionIntent(legacy: label),
+      scope: scope,
+      adapter: adapter,
+      trainingPlanID: trainingPlanID,
+      batch: batch
+    )
+  }
+
+  private func correct(
+    envelope: MailEnvelope,
+    requesting intent: CorrectionIntent?,
+    scope: RuleScope,
+    adapter: (any MailClientAdapter)?,
+    trainingPlanID: String?,
+    batch: CorrectionBatch?
   ) async throws -> DecisionRecord {
     let message = try MIMEParser().parse(envelope.raw)
     let selection = try await StateRepository.transaction(store) { transaction in
@@ -61,16 +104,19 @@ extension Pipeline {
       let claimed = state.claimedActions[envelope.identity.key].flatMap { id in
         state.records.first { $0.id == id }
       }
-      return (seed: seed, annotation: claimed?.reviewAnnotation)
+      return (
+        seed: seed, annotation: claimed?.reviewAnnotation, category: claimed?.verdict?.category
+      )
     }
     var request = CorrectionRequest(
       recordID: selection.seed.id,
-      label: label,
+      intent: intent,
       scope: scope,
       trainingPlanID: trainingPlanID
     )
     request.seed = selection.seed
     request.reviewAnnotation = selection.annotation
+    request.category = selection.category
     request.batch = batch
     return try await correct(request, adapter: adapter, message: message)
   }

@@ -232,3 +232,34 @@ private enum Unversioned {
     init(key: String, payload: Data) { self.key = key; self.payload = payload }
   }
 }
+
+@Test
+func `reads corrections and reasons saved before intents existed`() throws {
+  let reason = try JSONDecoder().decode(
+    DecisionReason.self,
+    from: Data(#"{"userCorrection": {"scope": "domain"}}"#.utf8)
+  )
+  #expect(reason == .userCorrection(scope: .domain, intent: nil))
+  let current = try JSONEncoder().encode(
+    DecisionReason.userCorrection(scope: .address, intent: .phishing)
+  )
+  #expect(
+    try JSONDecoder().decode(DecisionReason.self, from: current)
+      == .userCorrection(scope: .address, intent: .phishing)
+  )
+  let example = try JSONDecoder().decode(
+    CorrectionExample.self,
+    from: Data(
+      #"{"id": "\#(UUID())", "date": 0, "gist": "", "sender": "a@b.example", "subject": "s", "label": "junk"}"#
+        .utf8
+    )
+  )
+  #expect(example.intent == nil)
+  let label = try JSONDecoder().decode(
+    ReviewedLabel.self,
+    from: Data(
+      #"{"identity": {"contentHash": "h"}, "label": "junk", "intent": "retired", "threat": 5}"#.utf8
+    )
+  )
+  #expect(label.intent == nil && label.threat == nil)
+}

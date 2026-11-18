@@ -222,21 +222,30 @@ extension Pipeline {
 /// A reason to ask the user before saving a correction.
 public enum CorrectionWarning: Sendable, Equatable {
   /**
-   A Junk correction would block a sender that trusted authentication did not confirm.
+   A sender preference would act on a sender that trusted authentication did not confirm.
 
-   The From address may be forged, so the Block rule can also send the genuine sender's mail to
-   Junk.
+   The From address may be forged, so the rule can also affect the genuine sender's mail.
    */
   case unauthenticatedSender
 
-  /// The warning for correcting a message with `evidence` to `label`; nil when none applies.
-  public static func check(label: MailLabel, evidence: EvidenceBundle?) -> Self? {
-    label == .junk && evidence?.senderAuthentication != .alignedPass
+  /// The warning for correcting a message with `evidence` to `intent`; nil when none applies.
+  public static func check(intent: CorrectionIntent, evidence: EvidenceBundle?) -> Self? {
+    intent.isSenderPreference && evidence?.senderAuthentication != .alignedPass
       ? .unauthenticatedSender : nil
+  }
+
+  /// The warning for correcting a message with `evidence` to `label`, where Junk is an Unwanted Sender; nil when none applies.
+  public static func check(label: MailLabel, evidence: EvidenceBundle?) -> Self? {
+    CorrectionIntent(legacy: label).flatMap { check(intent: $0, evidence: evidence) }
   }
 }
 
 extension DecisionRecord {
+  /// The warning to show before correcting this record to `intent`; nil when none applies.
+  public func correctionWarning(for intent: CorrectionIntent) -> CorrectionWarning? {
+    .check(intent: intent, evidence: evidence)
+  }
+
   /// The warning to show before correcting this record to `label`; nil when none applies.
   public func correctionWarning(for label: MailLabel) -> CorrectionWarning? {
     .check(label: label, evidence: evidence)
@@ -245,18 +254,18 @@ extension DecisionRecord {
 
 extension Pipeline {
   /**
-   The warning to show before correcting a selected message to `label`; nil when none applies.
+   The warning to show before correcting a selected message to `intent`; nil when none applies.
 
    When the settings or the message can't be read, the warning is the one for a message without
    evidence.
    */
-  public func correctionWarning(envelope: MailEnvelope, label: MailLabel) async
+  public func correctionWarning(envelope: MailEnvelope, intent: CorrectionIntent) async
     -> CorrectionWarning?
   {
     do {
       let settings = try await StateRepository.load(store, StateSlices()).settings
       return .check(
-        label: label,
+        intent: intent,
         evidence: EvidenceBundle(
           message: try MIMEParser().parse(envelope.raw),
           trustedAuthServers: settings.mailOptions.trustedAuthServers(
@@ -265,7 +274,15 @@ extension Pipeline {
         )
       )
     } catch {
-      return .check(label: label, evidence: nil)
+      return .check(intent: intent, evidence: nil)
     }
+  }
+
+  /// The warning to show before correcting a selected message to `label`; nil when none applies.
+  public func correctionWarning(envelope: MailEnvelope, label: MailLabel) async
+    -> CorrectionWarning?
+  {
+    guard let intent = CorrectionIntent(legacy: label) else { return nil }
+    return await correctionWarning(envelope: envelope, intent: intent)
   }
 }

@@ -9,6 +9,8 @@ public enum CorrectionError: CorrectionFailure, Sendable, Equatable, LocalizedEr
   case recordNotFound
   /// Review corrections apply only to one sender address.
   case reviewRequiresAddressScope
+  /// The intent applies to the sender's address only, not its domain.
+  case domainScopeUnsupported
   /// The record has no single readable sender address to write a rule for.
   case unreadableSender
   /// The sender's address has no registrable domain for a domain-wide rule.
@@ -25,6 +27,12 @@ public enum CorrectionError: CorrectionFailure, Sendable, Equatable, LocalizedEr
       case .reviewRequiresAddressScope:
         String(
           localized: "Review corrections apply only to the sender’s address, not its domain.",
+          bundle: .module
+        )
+      case .domainScopeUnsupported:
+        String(
+          localized:
+            "This kind of correction applies only to the sender’s address, not its domain.",
           bundle: .module
         )
       case .unreadableSender:

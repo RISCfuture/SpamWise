@@ -40,9 +40,18 @@ struct `Correction retrieval` {
   }
 }
 
+extension CorrectionExample {
+  fileprivate func with(intent: CorrectionIntent) -> Self {
+    var copy = self
+    copy.intent = intent
+    return copy
+  }
+}
+
 /// Corrections that must not produce a domain rule suggestion.
 enum UnsuggestedCorrections: CaseIterable, Sendable {
   case contradictedByGood, oneExampleRepeated, sharedProviderDomains, alreadyDecidedByRule
+  case reportedAsSpam, reportedAsPhishing
 
   var examples: [CorrectionExample] {
     switch self {
@@ -52,6 +61,8 @@ enum UnsuggestedCorrections: CaseIterable, Sendable {
       case .oneExampleRepeated: Array(repeating: repeatedShopJunk[0], count: 8)
       case .sharedProviderDomains: friendsAtSharedProviders
       case .alreadyDecidedByRule: repeatedShopJunk
+      case .reportedAsSpam: repeatedShopJunk.map { $0.with(intent: .spam) }
+      case .reportedAsPhishing: repeatedShopJunk.map { $0.with(intent: .phishing) }
     }
   }
 
@@ -102,6 +113,15 @@ struct `Policy suggestions` {
     var preferences = CategoryPreferences.defaults
     preferences[.promotion] = .junk
     #expect(PolicyDistiller.categorySuggestions(from: junked, preferences: preferences).isEmpty)
+    let unwantedSenders = junked.map { $0.with(intent: .unwantedSender) }
+    #expect(
+      PolicyDistiller.categorySuggestions(from: unwantedSenders, preferences: .defaults).isEmpty
+    )
+    let unwantedMarketing = junked.map { $0.with(intent: .unwantedMarketing) }
+    #expect(
+      PolicyDistiller.categorySuggestions(from: unwantedMarketing, preferences: .defaults).count
+        == 1
+    )
   }
 
   @Test

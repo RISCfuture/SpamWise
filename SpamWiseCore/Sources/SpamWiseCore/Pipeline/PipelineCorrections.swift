@@ -2,7 +2,7 @@ public import Foundation
 
 extension Pipeline {
   private static let correctionSlices = StateSlices(
-    CorrectionUndo.slices.parts.union(.training),
+    CorrectionUndo.slices.parts.union([.training, .contacts]),
     reviewedLabels: CorrectionUndo.slices.reviewedLabels
   )
   /// The principal action recorded for a correction to `label`.
@@ -47,6 +47,36 @@ extension Pipeline {
 
    - Parameters:
      - recordID: The Activity record being corrected.
+     - intent: What the user wants to happen to the message and its sender.
+     - scope: Whether a saved rule covers the sender's address or its whole domain; only
+       ``CorrectionIntent/good`` and ``CorrectionIntent/unwantedSender`` accept a domain.
+     - adapter: The integration that reads the message and performs the mail steps.
+     - trainingPlanID: The training folder whose placement this correction claims, if any.
+
+   - Throws: ``CorrectionError`` when the record or its sender cannot be corrected, or a
+     storage error when the correction cannot be saved; nothing is saved either way.
+   */
+  public func correct(
+    recordID: UUID,
+    intent: CorrectionIntent,
+    scope: RuleScope = .address,
+    adapter: (any MailClientAdapter)? = nil,
+    trainingPlanID: String? = nil
+  ) async throws -> DecisionRecord {
+    try await correct(
+      intent.request(recordID: recordID, scope: scope, trainingPlanID: trainingPlanID),
+      adapter: adapter,
+      message: nil
+    )
+  }
+  /**
+   Corrects a record to a label, as the user's intent for that label.
+
+   Inbox is Good and Junk is Unwanted Sender, or Phishing for a correction that saves no rule
+   and calls the message a scam; Review keeps its Inbox-with-annotation behavior.
+
+   - Parameters:
+     - recordID: The Activity record being corrected.
      - label: The label the user chose.
      - scope: Whether the saved rule covers the sender's address or its whole domain.
      - adapter: The integration that reads the message and performs the mail steps.
@@ -68,18 +98,14 @@ extension Pipeline {
     savesRule: Bool = true,
     category: MailCategory? = nil
   ) async throws -> DecisionRecord {
-    try await correct(
-      CorrectionRequest(
-        recordID: recordID,
-        label: label,
-        scope: scope,
-        trainingPlanID: trainingPlanID,
-        savesRule: savesRule,
-        category: category
-      ),
-      adapter: adapter,
-      message: nil
+    var request = CorrectionRequest(
+      recordID: recordID,
+      intent: CorrectionIntent(legacy: label, savesRule: savesRule, category: category),
+      scope: scope,
+      trainingPlanID: trainingPlanID
     )
+    request.category = category
+    return try await correct(request, adapter: adapter, message: nil)
   }
   /// Corrects a record, reading its message through `adapter` when `message` is nil.
   func correct(
@@ -87,8 +113,9 @@ extension Pipeline {
     adapter: (any MailClientAdapter)?,
     message: ParsedMessage?
   ) async throws -> DecisionRecord {
-    guard request.label != .review || request.scope == .address else {
-      throw CorrectionError.reviewRequiresAddressScope
+    guard request.allowsScope else {
+      throw request.intent == nil
+        ? CorrectionError.reviewRequiresAddressScope : CorrectionError.domainScopeUnsupported
     }
     let reviewed = await reviewedMessage(
       recordID: request.recordID,
@@ -120,18 +147,19 @@ extension Pipeline {
     }
   }
   /**
-   The sender rule that still decides mail from a corrected sender against its new label.
+   The whole-sender rule that still decides mail from a corrected sender against the correction's intent.
 
-   A Review correction leaves a matching domain rule in force; the caller can warn about it.
+   A Review correction leaves a matching domain rule in force; the caller can warn about it. An
+   Allow rule is not reported after a correction that depends on the sender's authentication
+   when the sender is unverified, because such a rule cannot decide that mail.
    */
   public func overridingRule(for correction: DecisionRecord) async throws -> SenderRule? {
-    guard let label = correction.correctedLabel, let sender = correction.sender else { return nil }
+    guard let sender = correction.sender, let stance = correction.correctionStance else {
+      return nil
+    }
     let rules = try await StateRepository.load(store, StateSlices([.rules])).rules
     return AppState.decisiveRule(for: sender, in: rules).flatMap { rule in
-      switch (label, rule.disposition) {
-        case (.review, _), (.inbox, .block), (.junk, .allow): rule
-        case (.inbox, .allow), (.junk, .block): nil
-      }
+      stance.conflicts(with: rule, evidence: correction.evidence) ? rule : nil
     }
   }
   /// Records that a saved correction's mail steps never started, so its outcome does not stay pending.
@@ -166,15 +194,13 @@ extension Pipeline {
 struct CorrectionRequest: Sendable {
   /// The Activity record being corrected.
   var recordID: UUID
-  /// The label the user chose.
-  var label: MailLabel
-  /// Whether the rule covers the sender's address or its whole domain.
-  var scope: RuleScope
+  /// What the user wants to happen; nil requests the Review correction, which returns the message to Inbox with its annotation.
+  var intent: CorrectionIntent?
+  /// Whether a saved rule covers the sender's address or its whole domain.
+  var scope: RuleScope = .address
   /// The training folder whose placement this correction claims, if any.
   var trainingPlanID: String?
-  /// Whether the correction saves a sender rule.
-  var savesRule = true
-  /// The category the user gave the message, replacing the model's.
+  /// The category the user gave the message, replacing the model's unless the intent gives one.
   var category: MailCategory?
   /// The record of an explicitly selected message, saved with the correction that corrects it.
   var seed: DecisionRecord?
@@ -185,6 +211,72 @@ struct CorrectionRequest: Sendable {
   var searchesAccount = true
   /// The selected-message batch whose undo reverts this correction with the others.
   var batch: CorrectionBatch?
+
+  /// The label the message takes.
+  var label: MailLabel { intent?.label ?? .review }
+  /// Whether the scope is one the request's intent supports.
+  var allowsScope: Bool { scope == .address || intent?.allowsDomainScope == true }
+}
+
+extension CorrectionIntent {
+  /// The Review-free intent a label implies, or nil for Review; Junk saving no rule as a scam is Phishing.
+  init?(legacy label: MailLabel, savesRule: Bool = true, category: MailCategory? = nil) {
+    switch label {
+      case .inbox: self = .good
+      case .junk: self = !savesRule && category == .scam ? .phishing : .unwantedSender
+      case .review: return nil
+    }
+  }
+
+  /// A request to apply this intent to a record.
+  func request(
+    recordID: UUID,
+    scope: RuleScope = .address,
+    trainingPlanID: String? = nil,
+    searchesAccount: Bool = true
+  ) -> CorrectionRequest {
+    var request = CorrectionRequest(
+      recordID: recordID,
+      intent: self,
+      scope: scope,
+      trainingPlanID: trainingPlanID
+    )
+    request.searchesAccount = searchesAccount
+    return request
+  }
+}
+
+/// What a saved correction asked for, as far as a conflicting rule is concerned.
+private enum CorrectionStance {
+  case intent(CorrectionIntent)
+  case review
+
+  /// Whether `rule` would still decide the corrected sender's mail against this stance.
+  func conflicts(with rule: SenderRule, evidence: EvidenceBundle?) -> Bool {
+    switch (self, rule.disposition) {
+      case (.review, _): true
+      case (.intent(.good), .block), (.intent(.unwantedSender), .allow): true
+      case (.intent(.good), .allow), (.intent(.unwantedSender), .block): false
+      case (.intent(.unwantedMarketing), .allow), (.intent(.spam), .allow),
+        (.intent(.phishing), .allow):
+        evidence?.senderAuthentication == .alignedPass
+      case (.intent(.unwantedMarketing), .block), (.intent(.spam), .block),
+        (.intent(.phishing), .block):
+        false
+    }
+  }
+}
+
+extension DecisionRecord {
+  fileprivate var correctionStance: CorrectionStance? {
+    if case .userCorrection(_, let intent?) = decision.reason { return .intent(intent) }
+    switch correctedLabel {
+      case .inbox: return .intent(.good)
+      case .junk: return .intent(.unwantedSender)
+      case .review: return .review
+      case nil: return nil
+    }
+  }
 }
 
 extension DecisionRecord {
@@ -225,9 +317,12 @@ extension AppState {
       throw CorrectionError.unreadableSender
     }
     let domain = DomainResolver().domain(ofAddress: address)
-    if request.savesRule {
-      try applyCorrectionRule(label: label, scope: scope, address: address, domain: domain)
-    }
+    try applyCorrectionRule(
+      request,
+      address: address,
+      domain: domain,
+      authentication: previous.evidence?.senderAuthentication
+    )
     let linkedSampleID =
       reviewedLabels.first { $0.id == previous.identity.contentHash }?.sampleID
       ?? previous.identity.contentHash
@@ -238,13 +333,18 @@ extension AppState {
       subject: previous.subject ?? "",
       excerpt: "",
       label: label,
-      promptScope: previous.identity.accountID.map(CorrectionExample.PromptScope.account)
+      promptScope: request.intent?.quotesExample == false
+        ? nil : previous.identity.accountID.map(CorrectionExample.PromptScope.account)
     )
     example.sampleID = sampleID
-    example.category = request.category ?? previous.verdict?.category
+    example.intent = request.intent
+    example.category =
+      request.intent?.exampleCategory ?? request.category ?? previous.verdict?.category
     corrections.append(example)
     corrections = Array(corrections.suffix(RetentionLimits.corrections))
-    invalidatePendingWork(.corrected(scope: scope, sender: address, label: label))
+    invalidatePendingWork(
+      .corrected(scope: scope, sender: address, label: label, intent: request.intent)
+    )
     records[index].correctedLabel = label
     var correction = DecisionRecord(
       identity: previous.identity,
@@ -254,7 +354,7 @@ extension AppState {
       decision: .init(
         label: label,
         action: Pipeline.correctionAction(label, review: settings.review),
-        reason: .userCorrection(scope: scope)
+        reason: .userCorrection(scope: scope, intent: request.intent)
       ),
       outcome: .pending,
       path: .correction,
@@ -270,7 +370,7 @@ extension AppState {
       batch: request.batch
     )
     record(correction)
-    recordLabel(label, for: correction, linkedSampleID: linkedSampleID, message: message)
+    recordLabel(request, for: correction, linkedSampleID: linkedSampleID, message: message)
     if let trainingKey { trainingClaims[trainingKey] = correction.id }
     return (
       correction,
@@ -284,45 +384,51 @@ extension AppState {
   /**
    Saves the rule a correction implies.
 
-   A domain rule replaces the sender's contradicting address rule, which would otherwise take
-   precedence. Review removes the sender's address rule and saves no new one.
+   Good saves an Allow and Unwanted Sender a Block, and a domain rule replaces the sender's
+   contradicting address rule, which would otherwise take precedence. Spam saves an address
+   Block only for a sender whose authentication is trusted and aligned; Phishing and Unwanted
+   Marketing save none. No intent saves a rule for one of the user's own addresses. Review
+   removes the sender's address rule and saves no new one.
    */
   private mutating func applyCorrectionRule(
-    label: MailLabel,
-    scope: RuleScope,
+    _ request: CorrectionRequest,
     address: String,
-    domain: String?
+    domain: String?,
+    authentication: SenderAuthentication?
   ) throws {
-    guard label != .review else {
+    guard let intent = request.intent else {
       rules.removeAll { $0.scope == .address && $0.value == address }
       return
     }
+    guard !isOwnAddress(address), let disposition = intent.ruleDisposition(authentication) else {
+      return
+    }
     let value: String
-    switch scope {
+    switch request.scope {
       case .address: value = address
       case .domain:
         guard let domain else { throw CorrectionError.noRegistrableDomain(sender: address) }
         value = domain
     }
-    let rule = SenderRule(
-      scope: scope,
-      value: value,
-      disposition: label == .inbox ? .allow : .block
-    )
+    let rule = SenderRule(scope: request.scope, value: value, disposition: disposition)
     rules = Gates.replacing(rule, in: rules)
-    if scope == .domain {
+    if request.scope == .domain {
       rules.removeAll {
         $0.scope == .address && $0.value == address && $0.disposition != rule.disposition
       }
     }
   }
-  /// Records the correction's reviewed label and learning under the record's sample identity.
+  private func isOwnAddress(_ address: String) -> Bool {
+    ownAddresses.contains { $0.caseInsensitiveCompare(address) == .orderedSame }
+  }
+  /// Records the correction's reviewed label under the record's sample identity, and its learning unless the intent keeps it out of statistics.
   private mutating func recordLabel(
-    _ label: MailLabel,
+    _ request: CorrectionRequest,
     for record: DecisionRecord,
     linkedSampleID: String,
     message: ParsedMessage?
   ) {
+    let label = request.label
     let sampleID = record.sampleID ?? linkedSampleID
     for index in corrections.indices
     where [linkedSampleID, sampleID].contains(corrections[index].sampleID) {
@@ -333,10 +439,17 @@ extension AppState {
       identity: record.identity,
       label: label,
       message: settings.advancedOptions.retainReviewedContent ? message : nil,
-      sampleID: sampleID
+      sampleID: sampleID,
+      intent: request.intent,
+      threat: request.intent?.threat
     )
     if correctionUndo?.recordID == record.id { correctionUndo?.confirmed = true }
-    guard insertReviewedLabel(reviewed) else { return }
+    let inserted = insertReviewedLabel(reviewed)
+    guard request.intent?.trainsStatistics != false else {
+      learning.forget(sampleID: sampleID)
+      return
+    }
+    guard inserted else { return }
     if Pipeline.collectsLearning(settings.advancedOptions), let message {
       learning.recordCorrection(
         message: message,
@@ -344,6 +457,18 @@ extension AppState {
         label: label,
         sampleID: sampleID
       )
+    }
+  }
+}
+
+extension CorrectionIntent {
+  /// The rule a correction to this intent saves for a sender with `authentication`, if any.
+  fileprivate func ruleDisposition(_ authentication: SenderAuthentication?) -> RuleDisposition? {
+    switch self {
+      case .good: .allow
+      case .unwantedSender: .block
+      case .spam: authentication == .alignedPass ? .block : nil
+      case .unwantedMarketing, .phishing: nil
     }
   }
 }

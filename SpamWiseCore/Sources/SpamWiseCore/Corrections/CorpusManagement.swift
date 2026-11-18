@@ -106,10 +106,12 @@ public enum CorpusManagement {
         throw CorpusError.labelNotFound
       }
       let sampleID = reviewed.linkedSampleID
+      let trainsStatistics = reviewed.trainsStatistics
       reviewed.label = label; reviewed.date = .now
+      reviewed.intent = nil; reviewed.threat = nil
       state.reviewedLabels.removeAll { $0.id == id }
       state.reviewedLabels.append(reviewed)
-      state.learning.relabel(sampleID: sampleID, label: label)
+      if trainsStatistics { state.learning.relabel(sampleID: sampleID, label: label) }
       for index in state.corrections.indices where state.corrections[index].sampleID == sampleID {
         state.corrections[index].label = label
       }
@@ -142,11 +144,16 @@ public enum CorpusManagement {
    */
   public static func rebuildLearning(store: Store) async throws {
     try await StateRepository.update(store, loading: slices) { state in
-      let labels = Dictionary(
-        state.reviewedLabels.map { ($0.linkedSampleID, $0.label) },
-        uniquingKeysWith: { _, latest in latest }
+      let labelOf = { (reviewed: [ReviewedLabel]) in
+        Dictionary(
+          reviewed.map { ($0.linkedSampleID, $0.label) },
+          uniquingKeysWith: { _, latest in latest }
+        )
+      }
+      let labels = labelOf(state.reviewedLabels)
+      state.learning.retainExplicit(
+        matching: labelOf(state.reviewedLabels.filter(\.trainsStatistics))
       )
-      state.learning.retainExplicit(matching: labels)
       state.corrections = state.corrections.compactMap { example in
         guard let sampleID = example.sampleID else { return example }
         guard let label = labels[sampleID] else { return nil }
@@ -173,6 +180,8 @@ private struct ImportedSample: Sendable {
 }
 
 extension ReviewedLabel {
+  /// Whether the label teaches learned statistics; sender preferences act only through rules.
+  var trainsStatistics: Bool { intent?.trainsStatistics ?? true }
   /// The sample identity that links this label to its correction examples and learning.
   var linkedSampleID: String { sampleID ?? message.map(LearningSample.identity) ?? id }
 }

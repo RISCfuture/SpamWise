@@ -131,7 +131,7 @@ struct `Correction dispatch` {
       decision: .init(
         label: .inbox,
         action: .moveToInbox,
-        reason: .userCorrection(scope: .address)
+        reason: .userCorrection(scope: .address, intent: nil)
       ),
       outcome: .pending,
       path: .correction

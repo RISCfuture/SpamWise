@@ -82,7 +82,9 @@ public enum PolicyDistiller {
     limit: Int = 10
   ) -> [PolicySuggestion] {
     let decided = Set(rules.filter { $0.scope == .domain }.map(\.value))
-    let groups = Dictionary(grouping: LearningText.uniqueCorrections(corrections)) { $0.domain }
+    let groups = Dictionary(
+      grouping: LearningText.uniqueCorrections(corrections).filter(\.supportsSenderSuggestion)
+    ) { $0.domain }
     return groups.compactMap { domain, examples -> PolicySuggestion? in
       guard let domain, !domain.isEmpty, !decided.contains(domain.lowercased()),
         !SharedMailboxDomains.contains(domain), examples.count >= minimumCorrections,
@@ -99,6 +101,17 @@ public enum PolicyDistiller {
       $0.correctionIDs.count == $1.correctionIDs.count
         ? $0.id < $1.id : $0.correctionIDs.count > $1.correctionIDs.count
     }.prefix(min(maximumSuggestions, max(0, limit))).map(\.self)
+  }
+}
+
+extension CorrectionExample {
+  /// Whether the example speaks to how the user feels about the whole sender; examples without an intent are treated as such.
+  fileprivate var supportsSenderSuggestion: Bool {
+    intent.map { [.good, .unwantedSender].contains($0) } ?? true
+  }
+  /// Whether the example speaks to how the user feels about a kind of mail; examples without an intent are treated as such.
+  fileprivate var supportsCategorySuggestion: Bool {
+    intent.map { [.good, .unwantedMarketing].contains($0) } ?? true
   }
 }
 
@@ -127,7 +140,7 @@ extension PolicyDistiller {
   ) -> [CategorySuggestion] {
     let groups = Dictionary(
       grouping: LearningText.uniqueCorrections(corrections).filter {
-        $0.category?.isGraymail == true
+        $0.category?.isGraymail == true && $0.supportsCategorySuggestion
       }
     ) { $0.category ?? .unknown }
     return groups.compactMap { category, examples -> CategorySuggestion? in

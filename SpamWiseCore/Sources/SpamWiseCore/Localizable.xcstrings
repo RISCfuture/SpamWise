@@ -2209,6 +2209,22 @@
         }
       }
     },
+    "This kind of correction applies only to the sender’s address, not its domain.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este tipo de corrección se aplica solo a la dirección del remitente, no a su dominio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce type de correction s’applique uniquement à l’adresse de l’expéditeur, pas à son domaine."
+          }
+        }
+      }
+    },
     "This mail connection can’t perform the action, so it was not attempted.": {
       "localizations": {
         "es": {

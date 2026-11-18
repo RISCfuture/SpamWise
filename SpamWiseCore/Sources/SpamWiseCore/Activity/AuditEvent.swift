@@ -69,8 +69,8 @@ public struct AuditEvent: Codable, Sendable, Equatable, Identifiable {
     case contentRuleRemoved(field: ContentRuleField, pattern: String)
     /// A content rule archive was imported.
     case contentRulesImported(count: Int)
-    /// A message from `sender` was corrected, saving a rule at `scope`.
-    case corrected(scope: RuleScope, sender: String, label: MailLabel)
+    /// A message from `sender` was corrected, saving a rule at `scope` unless the intent saves none.
+    case corrected(scope: RuleScope, sender: String, label: MailLabel, intent: CorrectionIntent?)
     /// A portable learning backup was restored and actions were paused.
     case backupRestored
     /// Explicitly reviewed messages were imported as labels.

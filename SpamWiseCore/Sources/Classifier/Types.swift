@@ -151,6 +151,8 @@ public struct CorrectionExample: Codable, Sendable, Equatable, Identifiable {
   public var sampleID: String?
   /// Mail whose prompts may quote this example; nil examples are never quoted.
   public var promptScope: PromptScope?
+  /// What the user wanted when making this correction; nil for examples saved without one.
+  public var intent: CorrectionIntent?
   /// Whether the sender, subject and excerpt are within the bounds the initializer applies.
   public var isBounded: Bool {
     sender.unicodeScalars.count <= Self.maximumSenderScalars
@@ -191,7 +193,7 @@ public struct CorrectionExample: Codable, Sendable, Equatable, Identifiable {
     case everyAccount
   }
   private enum CodingKeys: String, CodingKey {
-    case id, date, sender, domain, subject, label, category, sampleID, promptScope
+    case id, date, sender, domain, subject, label, category, sampleID, promptScope, intent
     case excerpt = "gist"
   }
 }

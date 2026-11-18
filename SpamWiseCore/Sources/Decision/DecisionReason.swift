@@ -13,8 +13,8 @@ public enum DecisionReason: Codable, Sendable, Equatable {
   /// The user chose Junk for this graymail category and the classifier was confident enough of
   /// the category, with a Review or Junk label.
   case categoryPreference(MailCategory)
-  /// The user corrected the decision at the given rule scope.
-  case userCorrection(scope: RuleScope)
+  /// The user corrected the decision at the given rule scope, with the intent they gave, if any.
+  case userCorrection(scope: RuleScope, intent: CorrectionIntent?)
   /// The user selected the message in Mail for correction without classifying it.
   case selectedForCorrection
   /// A synthetic message verified the provider connection.
@@ -55,10 +55,7 @@ extension DecisionReason {
       case .model(let text): text
       case .categoryPreference(let category):
         String(localized: "You chose Junk for \(category.localizedName)", bundle: .module)
-      case .userCorrection(.address):
-        String(localized: "Your correction for this sender’s address", bundle: .module)
-      case .userCorrection(.domain):
-        String(localized: "Your correction for this sender’s domain", bundle: .module)
+      case let .userCorrection(scope, intent): Self.correctionDescription(scope, intent)
       case .selectedForCorrection:
         String(localized: "Selected in Mail for correction", bundle: .module)
       case .connectionVerified: String(localized: "Claude connection verified", bundle: .module)
@@ -102,7 +99,9 @@ extension DecisionReason {
       case .campaign: "review: authenticated match to explicitly junked campaign"
       case .model(let text): text
       case .categoryPreference(let category): "junk: recipient preference for \(category.rawValue)"
-      case .userCorrection(let scope): "User correction (\(scope.rawValue))"
+      case .userCorrection(let scope, nil): "User correction (\(scope.rawValue))"
+      case let .userCorrection(scope, intent?):
+        "User correction (\(scope.rawValue), \(intent.rawValue))"
       case .selectedForCorrection: "Explicitly selected for correction"
       case .connectionVerified: "Claude connection verified"
       case .paused: "Filtering paused"
@@ -123,6 +122,32 @@ extension DecisionReason {
   /// The diagnostic form without model text, safe for content-free support exports.
   public var diagnosticCategory: String {
     if case .model = self { "model" } else { diagnosticDescription }
+  }
+
+  private static func correctionDescription(_ scope: RuleScope, _ intent: CorrectionIntent?)
+    -> String
+  {
+    switch (scope, intent) {
+      case (.address, nil):
+        String(localized: "Your correction for this sender’s address", bundle: .module)
+      case (.domain, nil):
+        String(localized: "Your correction for this sender’s domain", bundle: .module)
+      case (.address, .good):
+        String(localized: "You marked this message as good", bundle: .module)
+      case (.domain, .good):
+        String(localized: "You marked this sender’s domain as good", bundle: .module)
+      case (.address, .unwantedSender):
+        String(localized: "You marked this sender as unwanted", bundle: .module)
+      case (.domain, .unwantedSender):
+        String(localized: "You marked this sender’s domain as unwanted", bundle: .module)
+      case (_, .unwantedMarketing):
+        String(
+          localized: "You marked this kind of mail from this sender as unwanted",
+          bundle: .module
+        )
+      case (_, .spam): String(localized: "You reported this as spam", bundle: .module)
+      case (_, .phishing): String(localized: "You reported this as phishing", bundle: .module)
+    }
   }
 }
 

@@ -417,6 +417,118 @@
         }
       }
     },
+    "You marked this kind of mail from this sender as unwanted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcaste este tipo de correo de este remitente como no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez marqué ce type de courrier de cet expéditeur comme indésirable"
+          }
+        }
+      }
+    },
+    "You marked this message as good": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcaste este mensaje como bueno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez marqué ce message comme souhaité"
+          }
+        }
+      }
+    },
+    "You marked this sender as unwanted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcaste a este remitente como no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez marqué cet expéditeur comme indésirable"
+          }
+        }
+      }
+    },
+    "You marked this sender’s domain as good": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcaste el dominio de este remitente como bueno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez marqué le domaine de cet expéditeur comme souhaité"
+          }
+        }
+      }
+    },
+    "You marked this sender’s domain as unwanted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcaste el dominio de este remitente como no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez marqué le domaine de cet expéditeur comme indésirable"
+          }
+        }
+      }
+    },
+    "You reported this as phishing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informaste de esto como phishing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous l’avez signalé comme hameçonnage"
+          }
+        }
+      }
+    },
+    "You reported this as spam": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informaste de esto como spam"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous l’avez signalé comme spam"
+          }
+        }
+      }
+    },
     "Your correction for this sender’s address": {
       "localizations": {
         "es": {

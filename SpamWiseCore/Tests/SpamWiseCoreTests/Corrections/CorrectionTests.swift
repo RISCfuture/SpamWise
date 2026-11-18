@@ -26,6 +26,11 @@ struct `Correction of a message whose classification failed` {
     try await pipeline.correct(recordID: failed.id, label: label, adapter: adapter)
   }
 
+  @discardableResult
+  private func correct(_ intent: CorrectionIntent) async throws -> DecisionRecord {
+    try await pipeline.correct(recordID: failed.id, intent: intent, adapter: adapter)
+  }
+
   /// Corrects the failed record as Junk, running `interruption` once between saving the
   /// correction and claiming its mail steps.
   private func correctJunk(interruptedBy interruption: @escaping @Sendable () async throws -> Void)
@@ -151,7 +156,7 @@ struct `Correction of a message whose classification failed` {
   func `learns from a correction without retaining its content`() async throws {
     await adapter.retain(try envelope())
     try await edit { $0.bayes = true }
-    try await correct(.junk)
+    try await correct(.spam)
     let learned = try await state()
     #expect(await adapter.lookups == 1)
     #expect(learned.reviewedLabels.first?.message == nil)
@@ -165,7 +170,7 @@ struct `Correction of a message whose classification failed` {
     try await correct(.inbox)
     let before = try await state()
     try await edit { $0.bayes = true }
-    try await correct(.junk)
+    try await correct(.spam)
     let learned = try await state()
     #expect(try #require(learned.correctionUndo).isAvailable(in: learned))
     try await CorrectionUndo.apply(store: store)
@@ -192,7 +197,7 @@ struct `Correction of a message whose classification failed` {
   func `forgets learning while retaining sender rules`() async throws {
     await adapter.retain(try envelope())
     try await edit { $0.bayes = true }
-    try await correct(.junk)
+    try await correct(.spam)
     try await edit { $0.bayes = false }
     try await correct(.inbox)
     let before = try await state()
@@ -212,16 +217,9 @@ struct `Correction of selected mail` {
   private let selected: MailEnvelope
   private let pipeline: Pipeline
 
-  /// Stores the selected message's sender as both a contact and one of the user's own addresses.
   init() async throws {
     store = try testStore()
     selected = try envelope("authentic-contact")
-    let sender = try MIMEParser().parse(selected.raw).fromAddress
-    try await StateRepository.update(store) {
-      $0.contactAddresses = [sender]
-      $0.contactsUpdatedAt = .now
-      $0.ownAddresses = [sender]
-    }
     try await AuthenticationTrust.save(["mx.example"], accountID: "account-A", store: store)
     pipeline = Pipeline(
       store: store,
@@ -230,7 +228,13 @@ struct `Correction of selected mail` {
   }
 
   @Test
-  func `classifies the user's own address instead of trusting it as a contact`() async {
+  func `classifies the user's own address instead of trusting it as a contact`() async throws {
+    let sender = try MIMEParser().parse(selected.raw).fromAddress
+    try await StateRepository.update(store) {
+      $0.contactAddresses = [sender]
+      $0.contactsUpdatedAt = .now
+      $0.ownAddresses = [sender]
+    }
     #expect(await pipeline.process(selected).path == .model)
   }
 
@@ -275,6 +279,179 @@ struct `Correction of selected mail` {
     let records = Dictionary(uniqueKeysWithValues: after.records.map { ($0.id, $0) })
     #expect(undone.allSatisfy { records[$0.id]?.correctionUndone == true })
     #expect(records[retained.id]?.correctionUndone == false)
+  }
+}
+
+/// What correcting an aligned, trusted sender's message to an intent leaves behind.
+struct IntentEffects: Sendable, CustomTestStringConvertible {
+  static let all = [
+    Self(
+      intent: .good,
+      rule: .allow,
+      quotable: true,
+      category: nil,
+      threat: nil,
+      trainsStatistics: true
+    ),
+    Self(
+      intent: .unwantedSender,
+      rule: .block,
+      quotable: false,
+      category: nil,
+      threat: nil,
+      trainsStatistics: false
+    ),
+    Self(
+      intent: .unwantedMarketing,
+      rule: nil,
+      quotable: false,
+      category: nil,
+      threat: nil,
+      trainsStatistics: false
+    ),
+    Self(
+      intent: .spam,
+      rule: .block,
+      quotable: true,
+      category: .spam,
+      threat: .spam,
+      trainsStatistics: true
+    ),
+    Self(
+      intent: .phishing,
+      rule: nil,
+      quotable: true,
+      category: .scam,
+      threat: .phishing,
+      trainsStatistics: true
+    )
+  ]
+
+  let intent: CorrectionIntent
+  let rule: RuleDisposition?
+  let quotable: Bool
+  let category: MailCategory?
+  let threat: ThreatKind?
+  let trainsStatistics: Bool
+
+  var testDescription: String { intent.rawValue }
+}
+
+@Suite
+struct `Correction by intent` {
+  private let store: Store
+  private let pipeline: Pipeline
+
+  init() async throws {
+    store = try testStore()
+    try await StateRepository.editSettings(store) { $0.advancedOptions.bayes = true }
+    try await AuthenticationTrust.save(["mx.example"], accountID: "account-A", store: store)
+    pipeline = Pipeline(
+      store: store,
+      classifier: MockClassifier(verdict: .init(label: .review, confidence: 50, reason: "unknown"))
+    )
+  }
+
+  private func state() async throws -> AppState { try await StateRepository.load(store) }
+
+  @discardableResult
+  private func correct(
+    _ intent: CorrectionIntent,
+    _ name: String = "authentic-contact",
+    scope: RuleScope = .address
+  ) async throws -> DecisionRecord {
+    try await pipeline.correct(envelope: envelope(name), intent: intent, scope: scope)
+  }
+
+  @Test(arguments: IntentEffects.all)
+  func `compiles each intent into its rule, example, statistics and reviewed label`(
+    _ effects: IntentEffects
+  ) async throws {
+    let correction = try await correct(effects.intent)
+    let saved = try await state()
+    let example = try #require(saved.corrections.first)
+    let reviewed = try #require(saved.reviewedLabels.first)
+    #expect(saved.rules.map(\.disposition) == (effects.rule.map { [$0] } ?? []))
+    #expect(example.intent == effects.intent)
+    #expect(example.isQuotable(inAccount: "account-A") == effects.quotable)
+    #expect(example.category == effects.category)
+    #expect(saved.learning.samples.count == (effects.trainsStatistics ? 1 : 0))
+    #expect(reviewed.label == effects.intent.label)
+    #expect(reviewed.intent == effects.intent && reviewed.threat == effects.threat)
+    #expect(correction.decision.reason == .userCorrection(scope: .address, intent: effects.intent))
+  }
+
+  @Test(arguments: [("authentic-contact", true), ("forged-contact", false)])
+  func `blocks a spam sender only when its authentication is trusted and aligned`(
+    name: String,
+    blocks: Bool
+  ) async throws {
+    try await correct(.spam, name)
+    #expect(try await state().rules.map(\.disposition) == (blocks ? [.block] : []))
+  }
+
+  @Test(arguments: [CorrectionIntent.good, .unwantedSender, .spam])
+  func `saves no rule for the user's own address but still teaches the example`(
+    _ intent: CorrectionIntent
+  ) async throws {
+    let sender = try MIMEParser().parse(envelope("authentic-contact").raw).fromAddress
+    try await StateRepository.update(store) { $0.ownAddresses = [sender.uppercased()] }
+    try await correct(intent)
+    let saved = try await state()
+    #expect(saved.rules.isEmpty)
+    #expect(saved.corrections.map(\.intent) == [intent])
+  }
+
+  @Test
+  func `forgets an earlier Good sample when the same message becomes an Unwanted Sender`()
+    async throws
+  {
+    try await correct(.good)
+    #expect(try await state().learning.samples.count == 1)
+    try await correct(.unwantedSender)
+    let saved = try await state()
+    #expect(saved.learning.samples.isEmpty && saved.learning.fingerprints.isEmpty)
+    #expect(saved.reviewedLabels.map(\.intent) == [.unwantedSender])
+  }
+
+  @Test
+  func `keeps sender preferences out of relabeled and rebuilt learning`() async throws {
+    try await correct(.unwantedMarketing)
+    let id = try #require(await state().reviewedLabels.first?.id)
+    try await CorpusManagement.relabel(id: id, label: .inbox, store: store)
+    try await CorpusManagement.rebuildLearning(store: store)
+    let saved = try await state()
+    #expect(saved.learning.samples.isEmpty)
+    #expect(saved.reviewedLabels.first?.intent == nil)
+    #expect(saved.corrections.map(\.label) == [.inbox])
+  }
+
+  @Test(arguments: [CorrectionIntent.unwantedMarketing, .spam, .phishing])
+  func `refuses a domain scope for intents that never block a domain`(
+    _ intent: CorrectionIntent
+  ) async {
+    await #expect(throws: CorrectionError.domainScopeUnsupported) {
+      try await correct(intent, scope: .domain)
+    }
+  }
+
+  @Test(arguments: [
+    (CorrectionIntent.phishing, "authentic-contact", true), (.phishing, "forged-contact", false),
+    (.unwantedMarketing, "authentic-contact", true), (.unwantedMarketing, "forged-contact", false),
+    (.spam, "authentic-contact", false), (.spam, "forged-contact", false)
+  ])
+  func `reports a domain Allow rule only where no new rule or missing authentication overrides it`(
+    intent: CorrectionIntent,
+    name: String,
+    reported: Bool
+  ) async throws {
+    let sender = try MIMEParser().parse(envelope(name).raw).fromAddress
+    let domain = try #require(DomainResolver().domain(ofAddress: sender))
+    try await StateRepository.update(store) {
+      $0.rules = [SenderRule(scope: .domain, value: domain, disposition: .allow)]
+    }
+    let correction = try await correct(intent, name)
+    #expect(try await pipeline.overridingRule(for: correction)?.scope == (reported ? .domain : nil))
   }
 }
 

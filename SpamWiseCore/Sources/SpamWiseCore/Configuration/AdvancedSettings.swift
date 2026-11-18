@@ -146,6 +146,10 @@ public struct ReviewedLabel: Codable, Sendable, Equatable, Identifiable {
   public var message: ParsedMessage?
   /// Delivery-independent content identity retained even when local message text is cleared.
   public var sampleID: String?
+  /// What the user wanted when giving this label; nil for labels saved without one.
+  public var intent: CorrectionIntent?
+  /// The threat the user reported; nil when the label reports none.
+  public var threat: ThreatKind?
   /// Deduplication identity independent of label changes.
   public var id: String { identity.contentHash }
   /// Stable hold-out split, independent of label and correction date.
@@ -159,10 +163,13 @@ public struct ReviewedLabel: Codable, Sendable, Equatable, Identifiable {
     label: MailLabel,
     date: Date = .now,
     message: ParsedMessage? = nil,
-    sampleID: String? = nil
+    sampleID: String? = nil,
+    intent: CorrectionIntent? = nil,
+    threat: ThreatKind? = nil
   ) {
     self.identity = identity; self.label = label; self.date = date; self.message = message
     self.sampleID = sampleID ?? message.map(LearningSample.identity)
+    self.intent = intent; self.threat = threat
   }
   /// Derives a stable content identity from a retained message when none was stored.
   public init(from decoder: any Decoder) throws {
@@ -172,7 +179,9 @@ public struct ReviewedLabel: Codable, Sendable, Equatable, Identifiable {
       label: try values.decode(MailLabel.self, forKey: .label),
       date: values.lenient(.date, default: .now),
       message: values.lenient(.message, default: nil),
-      sampleID: values.lenient(.sampleID, default: nil)
+      sampleID: values.lenient(.sampleID, default: nil),
+      intent: values.lenient(.intent, default: nil),
+      threat: values.lenient(.threat, default: nil)
     )
     origin = values.lenient(.origin, default: .correction)
   }
@@ -184,7 +193,7 @@ public struct ReviewedLabel: Codable, Sendable, Equatable, Identifiable {
     public static var fallback: Self { .correction }
   }
   private enum CodingKeys: String, CodingKey {
-    case identity, label, date, message, sampleID, origin
+    case identity, label, date, message, sampleID, origin, intent, threat
   }
 }
 
