@@ -77,6 +77,7 @@ final class TrainingFoldersModel {
 
   /// Turns learning from `accountID`'s training folders on or off.
   func setEnabled(_ enabled: Bool, accountID: String) {
+    if !creating.isBusy { creating.status = nil }
     switching.run { [self] in
       try await TrainingFolders.setEnabled(
         enabled,
