@@ -13,7 +13,9 @@ extension Pipeline {
   func classificationState(for identity: MessageIdentity) async throws -> AppState {
     try await StateRepository.transaction(store) { transaction in
       try transaction.loadClaim(for: identity)
-      var parts: StateSlices.Parts = [.rules, .contentRules, .corrections, .contacts]
+      var parts: StateSlices.Parts = [
+        .rules, .categoryRules, .contentRules, .corrections, .contacts
+      ]
       if Self.collectsLearning(transaction.state.settings.advancedOptions) {
         parts.insert(.learning)
       }

@@ -36,6 +36,29 @@ struct `Sender rule management` {
   }
 
   @Test
+  func `saves, exports, imports and removes category rules`() async throws {
+    let rule = SenderCategoryRule(scope: .domain, value: "shop.example", categories: [.promotion])
+    try await StateRepository.update(store, loading: StateSlices([.categoryRules])) {
+      $0.senderCategoryRules = [rule]
+    }
+    let before = try await StateRepository.changeTokens(store)[.senderCategoryRules]
+    #expect(try await RuleManagement.categoryRules(store: store) == [rule])
+    let archive = try RuleManagement.exportRules(saved.rules, categoryRules: [rule])
+    let other = try testStore()
+    let preview = try RuleManagement.previewImport(archive, against: [])
+    #expect(preview.categoryRuleCount == 1)
+    try await RuleManagement.commitImport(preview, store: other)
+    #expect(try await RuleManagement.categoryRules(store: other) == [rule])
+    #expect(
+      try await StateRepository.load(other, StateSlices([.audit])).auditEvents.map(\.change)
+        .contains(.senderCategoryRulesImported(count: 1))
+    )
+    try await RuleManagement.removeCategoryRule(id: rule.id, store: store)
+    #expect(try await RuleManagement.categoryRules(store: store).isEmpty)
+    #expect(try await StateRepository.changeTokens(store)[.senderCategoryRules] != before)
+  }
+
+  @Test
   func `previews and imports exported rules with their identities`() async throws {
     let other = try testStore()
     try await RuleManagement.save(

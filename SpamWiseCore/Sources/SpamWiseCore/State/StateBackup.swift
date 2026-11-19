@@ -28,7 +28,7 @@ public enum StateBackup {
   private static let keyBytes = 32
   private static let readableVersions = 1...Payload.currentVersion
   private static let slices = StateSlices(
-    [.rules, .contentRules, .corrections, .learning, .undo],
+    [.rules, .categoryRules, .contentRules, .corrections, .learning, .undo],
     reviewedLabels: .all
   )
   private static let authentication = Data("SpamWise-backup-v1".utf8)
@@ -63,6 +63,7 @@ public enum StateBackup {
       strength: state.settings.strength,
       review: state.settings.review,
       rules: state.rules,
+      senderCategoryRules: state.senderCategoryRules,
       corrections: includeContent ? state.corrections : state.corrections.map(withoutExcerpt),
       labels: includeContent ? state.reviewedLabels : state.reviewedLabels.map(withoutMessage),
       learning: state.learning,
@@ -100,6 +101,7 @@ public enum StateBackup {
     } catch { throw BackupError.invalidArchive }
     try await StateRepository.update(store, loading: slices) { state in
       state.rules = payload.rules
+      state.senderCategoryRules = payload.senderCategoryRules ?? []
       state.contentRules = payload.contentRules ?? []
       let ruleIDs = Set(state.contentRules.map(\.id))
       state.contentRuleHits = state.contentRuleHits.filter { ruleIDs.contains($0.key) }
@@ -149,6 +151,10 @@ public enum StateBackup {
         throw BackupError.invalidArchive
       }
     }
+    let categoryRules = payload.senderCategoryRules ?? []
+    guard try RuleManagement.validated(categoryRules) == categoryRules,
+      Set(categoryRules.map(\.id)).count == categoryRules.count
+    else { throw BackupError.invalidArchive }
     try ContentRuleManagement.validate(payload.contentRules ?? [])
     try validate(payload.corrections, labels: payload.labels)
     for label in payload.labels {
@@ -189,6 +195,8 @@ public enum StateBackup {
     var strength: FilteringStrength
     var review: ReviewTreatment
     var rules: [SenderRule]
+    /// Absent from backups saved before sender category rules existed.
+    var senderCategoryRules: [SenderCategoryRule]?
     var corrections: [CorrectionExample]
     var labels: [ReviewedLabel]
     var learning: LearningState?

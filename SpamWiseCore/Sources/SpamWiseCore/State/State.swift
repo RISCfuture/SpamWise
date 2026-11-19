@@ -321,6 +321,8 @@ public struct AppState: Codable, Sendable, Equatable {
   public var settings = Settings()
   /// Persisted address and explicitly scoped domain rules.
   public var rules: [SenderRule] = []
+  /// Rules that junk certain kinds of mail from one sender or domain.
+  public var senderCategoryRules: [SenderCategoryRule] = []
   /// User-authored header and body rules.
   public var contentRules: [ContentRule] = []
   /// Counts of winning content rules, independent of Activity retention.
@@ -373,6 +375,7 @@ public struct AppState: Codable, Sendable, Equatable {
     revision = values.lenient(.revision, default: 0)
     settings = values.lenient(.settings, default: Settings())
     rules = values.lenient(.rules, default: [])
+    senderCategoryRules = values.lenient(.senderCategoryRules, default: [])
     contentRules = values.lenient(.contentRules, default: [])
     contentRuleHits = values.lenient(.contentRuleHits, default: [:])
     contentRuleSkips = values.lenient(.contentRuleSkips, default: [:])
@@ -396,7 +399,8 @@ public struct AppState: Codable, Sendable, Equatable {
     lastDigestWeek = values.lenient(.lastDigestWeek, default: nil)
   }
   private enum CodingKeys: String, CodingKey {
-    case revision, settings, rules, contentRules, contentRuleHits, contentRuleSkips, trainingClaims
+    case revision, settings, rules, senderCategoryRules, contentRules, contentRuleHits,
+      contentRuleSkips, trainingClaims
     case trainingObservations, trainingObservationOverflows, auditEvents, correctionUndo
     case corrections, records, retries
     case histories, claimedActions, contactAddresses, contactsUpdatedAt, ownAddresses

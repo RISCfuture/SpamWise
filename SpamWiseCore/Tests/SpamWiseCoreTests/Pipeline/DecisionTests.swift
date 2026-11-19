@@ -81,6 +81,35 @@ func `moves graymail the user chose Junk for once its category is certain enough
   }
 }
 
+@Test(arguments: FilteringStrength.allCases)
+func `junks a category the sender's rule names once it is certain enough, even from Inbox`(
+  _ strength: FilteringStrength
+) throws {
+  func decision(_ label: MailLabel, confidence: Int, inRule: Bool = true) throws -> Decision {
+    try Decision.evaluate(
+      .init(
+        label: label,
+        category: .promotion,
+        categoryConfidence: confidence,
+        confidence: 50,
+        reason: "fixture"
+      ),
+      strength: strength,
+      preference: .keep,
+      senderCategoryRule: inRule
+    )
+  }
+  for label in MailLabel.allCases {
+    let moved = try decision(label, confidence: strength.graymailThreshold)
+    #expect(moved.action == .moveToJunk && moved.reason == .senderCategoryRule(.promotion))
+    #expect(moved.followsCategoryPreference && moved.preference == .junk)
+  }
+  #expect(try decision(.inbox, confidence: strength.graymailThreshold - 1).label == .review)
+  #expect(
+    try decision(.inbox, confidence: strength.graymailThreshold, inRule: false).label == .inbox
+  )
+}
+
 @Test
 func `keeps the label policy for a stored verdict without a category confidence`() throws {
   func decision(_ label: MailLabel, confidence: Int) throws -> Decision {

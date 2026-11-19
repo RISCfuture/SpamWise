@@ -15,7 +15,8 @@ final class SharedStateModel {
   typealias NamedAccount = (id: String, name: String)
   /// Presented parts and the change tokens that cover them; learning and claims stay in the store.
   private static let presentedParts: [(StateSlices.Parts, Set<StateSlice>)] = [
-    (.rules, [.rules]), (.contentRules, [.contentRules, .contentRuleHits, .contentRuleSkips]),
+    (.rules, [.rules]), (.categoryRules, [.senderCategoryRules]),
+    (.contentRules, [.contentRules, .contentRuleHits, .contentRuleSkips]),
     (.corrections, [.corrections]), (.audit, [.audit]), (.undo, [.undo]),
     (.contacts, [.contacts])
   ]
@@ -260,6 +261,7 @@ final class SharedStateModel {
     next.revision = loaded.revision; next.settings = loaded.settings
     next.costByMonth = loaded.costByMonth; next.lastDigestWeek = loaded.lastDigestWeek
     if parts.contains(.rules) { next.rules = loaded.rules }
+    if parts.contains(.categoryRules) { next.senderCategoryRules = loaded.senderCategoryRules }
     if parts.contains(.contentRules) {
       next.contentRules = loaded.contentRules; next.contentRuleHits = loaded.contentRuleHits
       next.contentRuleSkips = loaded.contentRuleSkips

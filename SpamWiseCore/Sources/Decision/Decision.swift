@@ -101,7 +101,10 @@ public struct Decision: Codable, Sendable, Equatable {
   public var preference: GraymailPreference?
   /// Whether the user's Junk preference for the verdict's category, not its label, chose Junk.
   public var followsCategoryPreference: Bool {
-    if case .categoryPreference = reason { true } else { false }
+    switch reason {
+      case .categoryPreference, .senderCategoryRule: true
+      default: false
+    }
   }
   /// Records a label and action as given; ``evaluate(_:reason:strength:review:concealsContent:preference:)`` derives them by policy.
   public init(
@@ -139,7 +142,8 @@ public struct Decision: Codable, Sendable, Equatable {
     strength: FilteringStrength = .balanced,
     review: ReviewTreatment = .orangeFlag,
     concealsContent: Bool = false,
-    preference: GraymailPreference? = nil
+    preference: GraymailPreference? = nil,
+    senderCategoryRule: Bool = false
   ) throws -> Self {
     try evaluate(
       verdict,
@@ -148,7 +152,8 @@ public struct Decision: Codable, Sendable, Equatable {
       graymailThreshold: strength.graymailThreshold,
       review: review,
       concealsContent: concealsContent,
-      preference: preference
+      preference: preference,
+      senderCategoryRule: senderCategoryRule
     )
   }
   /**
@@ -168,6 +173,11 @@ public struct Decision: Codable, Sendable, Equatable {
        then becomes Review for ``DecisionReason/concealedContent``.
      - preference: The user's preference for the verdict's graymail category. Keep never moves a
        message to Junk, Review always flags it, and Junk never leaves it unflagged in Inbox.
+     - senderCategoryRule: Whether the verdict's category is one the user junks from this sender.
+       The user's Junk preference then applies to that category whatever the global one is, and a
+       category confidence of at least `graymailThreshold` moves the message to Junk even from an
+       Inbox label, for ``DecisionReason/senderCategoryRule(_:)``; a less certain Inbox verdict
+       becomes Review.
    */
   public static func evaluate(
     _ verdict: Verdict,
@@ -176,12 +186,16 @@ public struct Decision: Codable, Sendable, Equatable {
     graymailThreshold: Int,
     review: ReviewTreatment = .orangeFlag,
     concealsContent: Bool = false,
-    preference: GraymailPreference? = nil
+    preference: GraymailPreference? = nil,
+    senderCategoryRule: Bool = false
   ) throws -> Self {
     _ = try verdict.validated()
+    let preference = senderCategoryRule ? .junk : preference
     var label = verdict.label.bounded(by: preference)
     var reason = reason ?? .model(verdict.reason)
-    if verdict.isPreferredJunk(preference, threshold: graymailThreshold) {
+    if senderCategoryRule, (verdict.categoryConfidence ?? 0) >= graymailThreshold {
+      (label, reason) = (.junk, .senderCategoryRule(verdict.category))
+    } else if verdict.isPreferredJunk(preference, threshold: graymailThreshold) {
       (label, reason) = (.junk, .categoryPreference(verdict.category))
     } else if label == .junk, verdict.confidence < junkThreshold {
       label = .review

@@ -29,7 +29,10 @@ public enum UndoError: UndoFailure, Sendable, Equatable, LocalizedError {
  */
 public struct CorrectionUndo: Codable, Sendable, Equatable {
   /// Slices that an undo snapshot covers.
-  static let slices = StateSlices([.rules, .corrections, .learning, .undo], reviewedLabels: .all)
+  static let slices = StateSlices(
+    [.rules, .categoryRules, .corrections, .learning, .undo],
+    reviewedLabels: .all
+  )
   /// The latest correction whose rules and examples can be restored.
   public let recordID: UUID
   /// Required current policy generation.
@@ -149,12 +152,15 @@ public struct CorrectionUndo: Codable, Sendable, Equatable {
   }
   fileprivate struct Snapshot: Codable, Sendable, Equatable {
     var rules: [SenderRule]
+    /// Absent from snapshots saved before sender category rules existed, which leave them as they are.
+    var senderCategoryRules: [SenderCategoryRule]?
     var corrections: [CorrectionExample]
     var learning: LearningState
     var labels: [ReviewedLabel]
 
     init(state: AppState) {
-      rules = state.rules; corrections = state.corrections
+      rules = state.rules; senderCategoryRules = state.senderCategoryRules
+      corrections = state.corrections
       learning = state.learning; labels = state.reviewedLabels
     }
   }
@@ -163,6 +169,7 @@ public struct CorrectionUndo: Codable, Sendable, Equatable {
 extension AppState {
   fileprivate mutating func restore(_ undo: CorrectionUndo) {
     rules = undo.snapshot.rules
+    if let categoryRules = undo.snapshot.senderCategoryRules { senderCategoryRules = categoryRules }
     corrections = undo.snapshot.corrections
     learning = undo.snapshot.learning
     reviewedLabels = undo.snapshot.labels

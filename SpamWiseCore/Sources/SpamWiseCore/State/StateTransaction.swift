@@ -17,6 +17,7 @@ final class StateTransaction {
   static let undoKey = "state.undo"
   static let contentRuleSkipsKey = "state.contentRuleSkips"
   static let authenticationKey = "state.authentication"
+  static let senderCategoryRulesKey = "state.senderCategoryRules"
   let context: ModelContext
   var state = AppState()
   /// The state as read, compared with ``state`` to find what to write.
@@ -152,6 +153,13 @@ extension StateTransaction {
         Self.undoKey,
         slice: .undo,
         default: CorrectionUndo?.none
+      )
+    }
+    if newParts.contains(.categoryRules) {
+      state.senderCategoryRules = try document(
+        Self.senderCategoryRulesKey,
+        slice: .senderCategoryRules,
+        default: [SenderCategoryRule]()
       )
     }
     if newParts.contains(.authentication) {

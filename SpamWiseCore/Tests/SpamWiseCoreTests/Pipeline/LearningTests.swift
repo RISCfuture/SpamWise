@@ -51,7 +51,7 @@ extension CorrectionExample {
 /// Corrections that must not produce a domain rule suggestion.
 enum UnsuggestedCorrections: CaseIterable, Sendable {
   case contradictedByGood, oneExampleRepeated, sharedProviderDomains, alreadyDecidedByRule
-  case reportedAsSpam, reportedAsPhishing
+  case reportedAsSpam, reportedAsPhishing, categoryRuleForDomain, categoryRuleForAddress
 
   var examples: [CorrectionExample] {
     switch self {
@@ -63,12 +63,29 @@ enum UnsuggestedCorrections: CaseIterable, Sendable {
       case .alreadyDecidedByRule: repeatedShopJunk
       case .reportedAsSpam: repeatedShopJunk.map { $0.with(intent: .spam) }
       case .reportedAsPhishing: repeatedShopJunk.map { $0.with(intent: .phishing) }
+      case .categoryRuleForDomain, .categoryRuleForAddress: repeatedShopJunk
     }
   }
 
   var rules: [SenderRule] {
     self == .alreadyDecidedByRule
       ? [SenderRule(scope: .domain, value: "shop.example", disposition: .allow)] : []
+  }
+
+  var categoryRules: [SenderCategoryRule] {
+    switch self {
+      case .categoryRuleForDomain:
+        [SenderCategoryRule(scope: .domain, value: "shop.example", categories: [.promotion])]
+      case .categoryRuleForAddress:
+        [
+          SenderCategoryRule(
+            scope: .address,
+            value: "orders@shop.example",
+            categories: [.promotion]
+          )
+        ]
+      default: []
+    }
   }
 }
 
@@ -88,7 +105,11 @@ struct `Policy suggestions` {
     _ corrections: UnsuggestedCorrections
   ) {
     #expect(
-      PolicyDistiller.suggestions(from: corrections.examples, rules: corrections.rules).isEmpty
+      PolicyDistiller.suggestions(
+        from: corrections.examples,
+        rules: corrections.rules,
+        categoryRules: corrections.categoryRules
+      ).isEmpty
     )
   }
 

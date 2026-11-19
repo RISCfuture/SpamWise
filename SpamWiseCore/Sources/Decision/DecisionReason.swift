@@ -13,6 +13,9 @@ public enum DecisionReason: Codable, Sendable, Equatable {
   /// The user chose Junk for this graymail category and the classifier was confident enough of
   /// the category, with a Review or Junk label.
   case categoryPreference(MailCategory)
+  /// The user chose Junk for this category of mail from this sender and the classifier was
+  /// confident enough of the category.
+  case senderCategoryRule(MailCategory)
   /// The user corrected the decision at the given rule scope, with the intent they gave, if any.
   case userCorrection(scope: RuleScope, intent: CorrectionIntent?)
   /// The user selected the message in Mail for correction without classifying it.
@@ -55,6 +58,8 @@ extension DecisionReason {
       case .model(let text): text
       case .categoryPreference(let category):
         String(localized: "You chose Junk for \(category.localizedName)", bundle: .module)
+      case .senderCategoryRule(let category):
+        String(localized: "You junk \(category.localizedName) from this sender", bundle: .module)
       case let .userCorrection(scope, intent): Self.correctionDescription(scope, intent)
       case .selectedForCorrection:
         String(localized: "Selected in Mail for correction", bundle: .module)
@@ -99,6 +104,7 @@ extension DecisionReason {
       case .campaign: "review: authenticated match to explicitly junked campaign"
       case .model(let text): text
       case .categoryPreference(let category): "junk: recipient preference for \(category.rawValue)"
+      case .senderCategoryRule(let category): "junk: sender category rule for \(category.rawValue)"
       case .userCorrection(let scope, nil): "User correction (\(scope.rawValue))"
       case let .userCorrection(scope, intent?):
         "User correction (\(scope.rawValue), \(intent.rawValue))"

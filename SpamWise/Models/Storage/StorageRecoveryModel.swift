@@ -66,7 +66,7 @@ extension StateRecovery.Entry {
   var localizedSource: String {
     switch StateSlice(rawValue: source) {
       case .policy, .meta: String(localized: "Settings")
-      case .rules, .contentRules, .contentRuleHits, .contentRuleSkips:
+      case .rules, .senderCategoryRules, .contentRules, .contentRuleHits, .contentRuleSkips:
         String(localized: "Rules")
       case .corrections, .reviewedLabels, .undo: String(localized: "Corrections")
       case .training, .learning: String(localized: "Learning")

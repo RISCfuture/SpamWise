@@ -47,7 +47,11 @@ private struct DomainSuggestionsView: View {
   @State private var senderCounts: [String: Int] = [:]
 
   private var suggestions: [PolicySuggestion] {
-    PolicyDistiller.suggestions(from: shared.state.corrections, rules: shared.state.rules)
+    PolicyDistiller.suggestions(
+      from: shared.state.corrections,
+      rules: shared.state.rules,
+      categoryRules: shared.state.senderCategoryRules
+    )
   }
 
   var body: some View {

@@ -21,6 +21,11 @@ struct `Encrypted state backup` {
       disposition: .allow,
       store: store
     )
+    try await StateRepository.update(store, loading: StateSlices([.categoryRules])) {
+      $0.senderCategoryRules = [
+        SenderCategoryRule(scope: .domain, value: "shop.example", categories: [.promotion])
+      ]
+    }
     reservation = try await SpendingLimit.reserve(usd: 1, store: store)
     backedUp = try await StateRepository.load(store)
     archive = try StateBackup.export(backedUp, recoveryKey: key)
@@ -82,6 +87,8 @@ struct `Encrypted state backup` {
     try await StateBackup.restore(archive, recoveryKey: " \(key)\n", store: store)
     let restored = try await StateRepository.load(store)
     #expect(restored.rules == backedUp.rules)
+    #expect(restored.senderCategoryRules == backedUp.senderCategoryRules)
+    #expect(!restored.senderCategoryRules.isEmpty)
     #expect(restored.contentRuleHits.isEmpty)
     #expect(restored.settings.paused && restored.settings.dryRun)
     #expect(restored.settings.validatedAccounts.isEmpty)

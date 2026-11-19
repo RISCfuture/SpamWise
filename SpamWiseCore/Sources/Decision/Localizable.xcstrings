@@ -417,6 +417,22 @@
         }
       }
     },
+    "You junk %@ from this sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envías a No deseado %@ de este remitente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous placez dans Indésirables les messages de type %@ de cet expéditeur"
+          }
+        }
+      }
+    },
     "You marked this kind of mail from this sender as unwanted": {
       "localizations": {
         "es": {

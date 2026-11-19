@@ -128,3 +128,64 @@ func `refuses a receiving server name that is not a host`() async throws {
     try await AuthenticationTrust.save(["mx example"], accountID: "account-A", store: testStore())
   }
 }
+
+@Test
+func `junks a trusted retailer's promotions by its category rule but keeps its receipts`()
+  async throws
+{
+  let store = try testStore(), authentic = try fixture("authentic-contact")
+  let sender = try MIMEParser().parse(authentic).fromAddress
+  let text = try #require(String(bytes: authentic, encoding: .utf8))
+  func mail(_ subject: String) -> MailEnvelope {
+    let raw = Data(
+      text
+        .replacing("Subject: Notes from Tuesday", with: "Subject: \(subject)")
+        .replacing(#/Message-ID: <[^>]*>/#, with: "Message-ID: <\(UUID())@fixtures.example>")
+        .utf8
+    )
+    return MailEnvelope(
+      identity: .init(accountID: "account-A", contentHash: stableHash(raw)),
+      raw: raw
+    )
+  }
+  try await StateRepository.update(store, loading: StateSlices([.categoryRules, .contacts])) {
+    $0.contactAddresses = [sender]; $0.contactsUpdatedAt = .now
+    $0.senderCategoryRules = [
+      SenderCategoryRule(scope: .address, value: sender, categories: [.promotion])
+    ]
+  }
+  try await AuthenticationTrust.save(["mx.example"], accountID: "account-A", store: store)
+  let pipeline = Pipeline(
+    store: store,
+    classifier: MockClassifier { input in
+      input.message.subject == "Summer sale"
+        ? Verdict(
+          label: .review,
+          category: .promotion,
+          categoryConfidence: 99,
+          confidence: 50,
+          reason: "sale"
+        )
+        : Verdict(
+          label: .inbox,
+          category: .transactional,
+          categoryConfidence: 99,
+          confidence: 99,
+          reason: "receipt"
+        )
+    }
+  )
+  let promotion = await pipeline.process(mail("Summer sale"))
+  let receipt = await pipeline.process(mail("Your receipt"))
+  #expect(promotion.decision.label == .junk)
+  #expect(promotion.decision.reason == .senderCategoryRule(.promotion))
+  #expect(receipt.decision.label == .inbox && receipt.decision.reason == .gate(.contact))
+  try await RuleManagement.save(
+    scope: .domain,
+    value: "example.net",
+    disposition: .allow,
+    store: store
+  )
+  let allowed = await pipeline.process(mail("Another sale"))
+  #expect(allowed.decision.reason == .gate(.senderRule(scope: .domain, disposition: .allow)))
+}

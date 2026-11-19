@@ -74,14 +74,22 @@ public enum PolicyDistiller {
   /**
    Requires at least three distinct corrections from at least two addresses and no contrary label.
 
-   Shared mailbox providers and domains that already have a domain rule are never suggested.
+   Shared mailbox providers and domains that already have a domain rule or a category rule are
+   never suggested.
    */
   public static func suggestions(
     from corrections: [CorrectionExample],
     rules: [SenderRule],
+    categoryRules: [SenderCategoryRule] = [],
     limit: Int = 10
   ) -> [PolicySuggestion] {
-    let decided = Set(rules.filter { $0.scope == .domain }.map(\.value))
+    let resolver = DomainResolver()
+    let decided = Set(
+      rules.filter { $0.scope == .domain }.map(\.value)
+        + categoryRules.compactMap {
+          $0.scope == .domain ? $0.value : resolver.domain(ofAddress: $0.value)
+        }
+    )
     let groups = Dictionary(
       grouping: LearningText.uniqueCorrections(corrections).filter(\.supportsSenderSuggestion)
     ) { $0.domain }

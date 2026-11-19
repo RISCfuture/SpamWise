@@ -118,29 +118,41 @@ extension Pipeline {
     var evidence = relationshipEvidence(message, identity: identity, state: state)
     evidence.record(findings: Self.decodingFindings(message) + auxiliaryFindings)
     let screening = Self.deterministicGate(message, evidence: &evidence, state: state)
-    let verdict: Verdict, path: DecisionPath, reason: DecisionReason
+    let senderCategories = state.senderCategories(for: message)
+    let deferredGate = screening.gate.flatMap { gate in
+      gate.isRelationship && !senderCategories.isEmpty ? gate : nil
+    }
+    var verdict: Verdict, path: DecisionPath, reason: DecisionReason
     var trainsPrediction = false
-    if let gate = screening.gate {
+    if let gate = screening.gate, deferredGate == nil {
       (path, reason) = (.gate, .gate(gate.reason))
       verdict = Self.deterministicVerdict(gate.disposition == .allow ? .inbox : .junk, reason)
-    } else if state.settings.advancedOptions.fingerprints,
+    } else if deferredGate == nil, state.settings.advancedOptions.fingerprints,
       state.learning.campaignMatch(for: message, evidence: evidence) != nil
     {
       (path, reason) = (.fingerprint, .campaign)
       verdict = Self.deterministicVerdict(.review, reason)
     } else {
       path = .model
-      verdict = try await modelVerdict(
-        message,
-        identity: identity,
-        evidence: &evidence,
-        state: state,
-        budget: budget,
-        raw: raw,
-        findings: &auxiliaryFindings
-      )
+      do {
+        verdict = try await modelVerdict(
+          message,
+          identity: identity,
+          evidence: &evidence,
+          state: state,
+          budget: budget,
+          raw: raw,
+          findings: &auxiliaryFindings
+        )
+      } catch  where deferredGate != nil && !(error is CancellationError) {
+        verdict = Self.deterministicVerdict(.inbox, .gate(deferredGate?.reason ?? .contact))
+      }
       reason = .model(verdict.reason)
       trainsPrediction = state.settings.advancedOptions.bayes && verdict != .oversizedContext
+      if let gate = deferredGate, !senderCategories.contains(verdict.category) {
+        (path, reason, trainsPrediction) = (.gate, .gate(gate.reason), false)
+        verdict = Self.deterministicVerdict(.inbox, reason)
+      }
     }
     let threats = try await assessThreats(
       message: message,
@@ -156,7 +168,8 @@ extension Pipeline {
       path: path,
       threats: threats,
       contentRuleTally: screening.tally,
-      trainsPrediction: trainsPrediction
+      trainsPrediction: trainsPrediction,
+      senderCategories: senderCategories
     )
   }
   /**
@@ -251,7 +264,7 @@ extension Pipeline {
     ClassificationInput(
       message: message,
       evidence: evidence,
-      categoryPreferences: state.settings.categoryPreferences,
+      categoryPreferences: state.categoryPreferences(for: message),
       policy: state.settings.policy,
       corrections: CorrectionRetrieval.examples(
         for: message,
@@ -371,6 +384,8 @@ extension Pipeline {
     var contentRuleTally: ContentRuleTally
     /// Whether the verdict is offered to Bayes training once its record is saved.
     var trainsPrediction: Bool
+    /// The kinds of mail the user junks from this sender.
+    var senderCategories: Set<MailCategory>
 
     /// The pending decision record that applies the current policy to this classification.
     func record(
@@ -386,7 +401,8 @@ extension Pipeline {
         strength: settings.strength,
         review: settings.review,
         concealsContent: path == .model && message.concealsContent,
-        preference: path == .model ? settings.categoryPreferences[verdict.category] : nil
+        preference: path == .model ? settings.categoryPreferences[verdict.category] : nil,
+        senderCategoryRule: path == .model && senderCategories.contains(verdict.category)
       )
       var record = DecisionRecord(
         identity: identity,
@@ -417,7 +433,27 @@ struct ContentRuleTally: Sendable {
   var isEmpty: Bool { winner == nil && skipped.isEmpty }
 }
 
+extension GateResult {
+  /// Whether a relationship with the sender, rather than a rule, decided the gate.
+  fileprivate var isRelationship: Bool {
+    switch reason {
+      case .contact, .priorCorrespondence, .orderHistory: true
+      case .senderRule, .contentRule: false
+    }
+  }
+}
+
 extension AppState {
+  /// The kinds of mail the user junks from the sender of `message`.
+  fileprivate func senderCategories(for message: ParsedMessage) -> Set<MailCategory> {
+    SenderCategoryRule.categories(for: message.fromAddress, in: senderCategoryRules)
+  }
+  /// The category preferences that apply to `message`, with its sender's junked categories set to Junk.
+  fileprivate func categoryPreferences(for message: ParsedMessage) -> CategoryPreferences {
+    var preferences = settings.categoryPreferences
+    for category in senderCategories(for: message) { preferences[category] = .junk }
+    return preferences
+  }
   fileprivate mutating func count(_ tally: ContentRuleTally) {
     if let winner = tally.winner { contentRuleHits[winner, default: 0] += 1 }
     contentRuleSkips.merge(tally.skipped.map { ($0, 1) }, uniquingKeysWith: +)

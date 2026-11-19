@@ -63,6 +63,12 @@ public struct AuditEvent: Codable, Sendable, Equatable, Identifiable {
     case senderRuleRemoved(scope: RuleScope, value: String)
     /// A rule archive was imported.
     case senderRulesImported(count: Int)
+    /// A category rule was saved or replaced.
+    case senderCategoryRuleSaved(scope: RuleScope, value: String, categories: [MailCategory])
+    /// A category rule was removed.
+    case senderCategoryRuleRemoved(scope: RuleScope, value: String)
+    /// Category rules were imported with a rule archive.
+    case senderCategoryRulesImported(count: Int)
     /// A content rule was saved.
     case contentRuleSaved(field: ContentRuleField, pattern: String, disposition: RuleDisposition)
     /// A content rule was removed.
@@ -90,7 +96,9 @@ public struct AuditEvent: Codable, Sendable, Equatable, Identifiable {
     public var kind: Kind {
       switch self {
         case .settingsChanged, .recorded: .settings
-        case .senderRuleSaved, .senderRuleRemoved, .senderRulesImported: .senderRule
+        case .senderRuleSaved, .senderRuleRemoved, .senderRulesImported, .senderCategoryRuleSaved,
+          .senderCategoryRuleRemoved, .senderCategoryRulesImported:
+          .senderRule
         case .contentRuleSaved, .contentRuleRemoved, .contentRulesImported: .contentRule
         case .corrected: .correction
         case .backupRestored: .backupRestore

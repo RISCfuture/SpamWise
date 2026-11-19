@@ -85,6 +85,15 @@ extension AuditEvent.Change {
         }
       case .senderRulesImported(let count):
         String(localized: "Imported sender rules: \(count)")
+      case let .senderCategoryRuleSaved(_, value, categories):
+        String(
+          localized:
+            "Junk \(categories.map(\.localizedName).sorted().formatted(.list(type: .and))) from \(value)"
+        )
+      case let .senderCategoryRuleRemoved(_, value):
+        String(localized: "Removed the category rule for \(value)")
+      case .senderCategoryRulesImported(let count):
+        String(localized: "Imported category rules: \(count)")
       case let .contentRuleSaved(field, pattern, disposition):
         switch disposition {
           case .allow:

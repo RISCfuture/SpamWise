@@ -339,6 +339,7 @@ struct IntentEffects: Sendable, CustomTestStringConvertible {
 
 @Suite
 struct `Correction by intent` {
+  private static let retailer = "example.net"
   private let store: Store
   private let pipeline: Pipeline
 
@@ -361,6 +362,32 @@ struct `Correction by intent` {
     scope: RuleScope = .address
   ) async throws -> DecisionRecord {
     try await pipeline.correct(envelope: envelope(name), intent: intent, scope: scope)
+  }
+
+  private func save(
+    rules: [SenderRule] = [],
+    categoryRules: [SenderCategoryRule] = []
+  ) async throws {
+    try await StateRepository.update(store, loading: StateSlices([.categoryRules])) {
+      $0.rules = rules; $0.senderCategoryRules = categoryRules
+    }
+  }
+
+  private func retailerRules(_ disposition: RuleDisposition) -> [SenderRule] {
+    [
+      SenderRule(scope: .address, value: "colleague@example.net", disposition: disposition),
+      SenderRule(scope: .domain, value: Self.retailer, disposition: disposition)
+    ]
+  }
+
+  private func mail(from address: String) throws -> MailEnvelope {
+    let raw = Data(
+      "From: Shop <\(address)>\nSubject: Sale\nMessage-ID: <\(UUID())>\n\nBuy now\n".utf8
+    )
+    return MailEnvelope(
+      identity: .init(accountID: "account-A", contentHash: stableHash(raw)),
+      raw: raw
+    )
   }
 
   @Test(arguments: IntentEffects.all)
@@ -426,6 +453,107 @@ struct `Correction by intent` {
     #expect(saved.corrections.map(\.label) == [.inbox])
   }
 
+  @Test(arguments: [("authentic-contact", true), ("forged-contact", false)])
+  func `junks marketing by category and clears whole-sender rules only for a verified sender`(
+    name: String,
+    verified: Bool
+  ) async throws {
+    let existing = SenderCategoryRule(
+      scope: .domain,
+      value: Self.retailer,
+      categories: [.newsletter]
+    )
+    try await save(rules: retailerRules(.allow) + retailerRules(.block), categoryRules: [existing])
+    try await correct(.unwantedMarketing, name)
+    let saved = try await state()
+    let rule = try #require(saved.senderCategoryRules.first)
+    #expect(saved.senderCategoryRules.count == 1)
+    #expect(rule.scope == .domain && rule.value == Self.retailer)
+    #expect(rule.categories == [.newsletter, .promotion])
+    #expect(saved.rules.isEmpty == verified)
+  }
+
+  @Test
+  func `scopes marketing from a shared mailbox provider to its address`() async throws {
+    _ = try await pipeline.correct(
+      envelope: mail(from: "deals@gmail.com"),
+      intent: .unwantedMarketing
+    )
+    let rule = try #require(try await state().senderCategoryRules.first)
+    #expect(rule.scope == .address && rule.value == "deals@gmail.com")
+  }
+
+  @Test
+  func `saves no category rule for the user's own address`() async throws {
+    try await StateRepository.update(store) { $0.ownAddresses = ["colleague@example.net"] }
+    try await correct(.unwantedMarketing)
+    #expect(try await state().senderCategoryRules.isEmpty)
+  }
+
+  @Test(arguments: [true, false])
+  func `saves no Allow for Good where a category rule would be freed, and drops its category`(
+    hasRule: Bool
+  ) async throws {
+    let verdict = Verdict(
+      label: .review,
+      category: .promotion,
+      categoryConfidence: 95,
+      confidence: 50,
+      reason: "sale"
+    )
+    let classifying = Pipeline(store: store, classifier: MockClassifier(verdict: verdict))
+    let record = await classifying.process(try envelope("authentic-contact"))
+    try await save(
+      rules: [SenderRule(scope: .address, value: "colleague@example.net", disposition: .block)],
+      categoryRules: hasRule
+        ? [SenderCategoryRule(scope: .domain, value: Self.retailer, categories: [.promotion])] : []
+    )
+    _ = try await classifying.correct(recordID: record.id, intent: .good)
+    let saved = try await state()
+    #expect(saved.rules.map(\.disposition) == (hasRule ? [] : [.allow]))
+    #expect(saved.corrections.last?.category == (hasRule ? nil : .promotion))
+  }
+
+  @Test
+  func `removes a domain's category rule when the whole domain is allowed`() async throws {
+    try await save(
+      categoryRules: [
+        SenderCategoryRule(scope: .domain, value: Self.retailer, categories: [.promotion])
+      ]
+    )
+    try await correct(.good, scope: .domain)
+    let saved = try await state()
+    #expect(saved.senderCategoryRules.isEmpty)
+    #expect(saved.rules.map(\.id) == ["domain:" + Self.retailer])
+  }
+
+  @Test
+  func `removes the sender's category rule when blocking the sender`() async throws {
+    try await save(
+      categoryRules: [
+        SenderCategoryRule(
+          scope: .address,
+          value: "colleague@example.net",
+          categories: [.promotion]
+        )
+      ]
+    )
+    try await correct(.unwantedSender)
+    #expect(try await state().senderCategoryRules.isEmpty)
+  }
+
+  @Test
+  func `undoes marketing by restoring its category rule and the whole-sender rules`() async throws {
+    try await save(rules: retailerRules(.allow) + retailerRules(.block))
+    let before = try await state()
+    try await correct(.unwantedMarketing)
+    #expect(try await state().rules.isEmpty)
+    try await CorrectionUndo.apply(store: store)
+    let undone = try await state()
+    #expect(undone.rules == before.rules)
+    #expect(undone.senderCategoryRules.isEmpty)
+  }
+
   @Test(arguments: [CorrectionIntent.unwantedMarketing, .spam, .phishing])
   func `refuses a domain scope for intents that never block a domain`(
     _ intent: CorrectionIntent
@@ -437,7 +565,6 @@ struct `Correction by intent` {
 
   @Test(arguments: [
     (CorrectionIntent.phishing, "authentic-contact", true), (.phishing, "forged-contact", false),
-    (.unwantedMarketing, "authentic-contact", true), (.unwantedMarketing, "forged-contact", false),
     (.spam, "authentic-contact", false), (.spam, "forged-contact", false)
   ])
   func `reports a domain Allow rule only where no new rule or missing authentication overrides it`(

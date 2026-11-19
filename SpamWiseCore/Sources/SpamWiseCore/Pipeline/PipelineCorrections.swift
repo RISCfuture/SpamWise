@@ -257,11 +257,9 @@ private enum CorrectionStance {
       case (.review, _): true
       case (.intent(.good), .block), (.intent(.unwantedSender), .allow): true
       case (.intent(.good), .allow), (.intent(.unwantedSender), .block): false
-      case (.intent(.unwantedMarketing), .allow), (.intent(.spam), .allow),
-        (.intent(.phishing), .allow):
+      case (.intent(.spam), .allow), (.intent(.phishing), .allow):
         evidence?.senderAuthentication == .alignedPass
-      case (.intent(.unwantedMarketing), .block), (.intent(.spam), .block),
-        (.intent(.phishing), .block):
+      case (.intent(.unwantedMarketing), _), (.intent(.spam), .block), (.intent(.phishing), .block):
         false
     }
   }
@@ -285,6 +283,12 @@ extension DecisionRecord {
     guard decision.action.clearingAnnotation != nil, [.applied, .requested].contains(outcome)
     else { return nil }
     return decision.action
+  }
+}
+
+extension SenderRule {
+  fileprivate func matches(address: String, domain: String?) -> Bool {
+    (scope == .address && value == address) || (scope == .domain && value == domain)
   }
 }
 
@@ -317,11 +321,14 @@ extension AppState {
       throw CorrectionError.unreadableSender
     }
     let domain = DomainResolver().domain(ofAddress: address)
+    let senderCategories = SenderCategoryRule.categories(for: address, in: senderCategoryRules)
     try applyCorrectionRule(
       request,
       address: address,
       domain: domain,
-      authentication: previous.evidence?.senderAuthentication
+      authentication: previous.evidence?.senderAuthentication,
+      senderCategories: senderCategories,
+      category: request.category ?? previous.verdict?.category
     )
     let linkedSampleID =
       reviewedLabels.first { $0.id == previous.identity.contentHash }?.sampleID
@@ -340,6 +347,11 @@ extension AppState {
     example.intent = request.intent
     example.category =
       request.intent?.exampleCategory ?? request.category ?? previous.verdict?.category
+    if request.intent == .good, let category = example.category,
+      senderCategories.contains(category)
+    {
+      example.category = nil
+    }
     corrections.append(example)
     corrections = Array(corrections.suffix(RetentionLimits.corrections))
     invalidatePendingWork(
@@ -382,27 +394,54 @@ extension AppState {
     )
   }
   /**
-   Saves the rule a correction implies.
+   Saves the rules a correction implies.
 
    Good saves an Allow and Unwanted Sender a Block, and a domain rule replaces the sender's
-   contradicting address rule, which would otherwise take precedence. Spam saves an address
-   Block only for a sender whose authentication is trusted and aligned; Phishing and Unwanted
-   Marketing save none. No intent saves a rule for one of the user's own addresses. Review
-   removes the sender's address rule and saves no new one.
+   contradicting address rule, which would otherwise take precedence. Good for a sender with a
+   category rule saves no Allow, which would also free the kinds of mail the rule junks; it
+   only removes the address Block. An Allow for a whole domain and a Block of a sender each
+   remove the category rule at that scope. Spam saves an address Block only for a sender whose
+   authentication is trusted and aligned, and Phishing saves none. Unwanted Marketing adds the
+   message's category to the sender's category rule and, for an authenticated sender, removes
+   the whole-sender rules that would decide the sender's mail before classification. No intent
+   saves a rule for one of the user's own addresses. Review removes the sender's address rule
+   and saves no new one.
    */
   private mutating func applyCorrectionRule(
     _ request: CorrectionRequest,
     address: String,
     domain: String?,
-    authentication: SenderAuthentication?
+    authentication: SenderAuthentication?,
+    senderCategories: Set<MailCategory>,
+    category: MailCategory?
   ) throws {
     guard let intent = request.intent else {
       rules.removeAll { $0.scope == .address && $0.value == address }
       return
     }
-    guard !isOwnAddress(address), let disposition = intent.ruleDisposition(authentication) else {
-      return
+    guard !isOwnAddress(address) else { return }
+    switch intent {
+      case .unwantedMarketing:
+        saveCategoryRule(category, scopedTo: address, domain: domain)
+        if authentication == .alignedPass {
+          rules.removeAll { $0.matches(address: address, domain: domain) }
+        }
+      case .good where request.scope == .address && !senderCategories.isEmpty:
+        rules.removeAll {
+          $0.scope == .address && $0.value == address && $0.disposition == .block
+        }
+      case .good, .unwantedSender, .spam, .phishing:
+        try saveWholeSenderRule(for: request, address: address, domain: domain, authentication)
     }
+  }
+  private mutating func saveWholeSenderRule(
+    for request: CorrectionRequest,
+    address: String,
+    domain: String?,
+    _ authentication: SenderAuthentication?
+  ) throws {
+    guard let intent = request.intent, let disposition = intent.ruleDisposition(authentication)
+    else { return }
     let value: String
     switch request.scope {
       case .address: value = address
@@ -417,6 +456,30 @@ extension AppState {
         $0.scope == .address && $0.value == address && $0.disposition != rule.disposition
       }
     }
+    if intent == .unwantedSender || request.scope == .domain {
+      senderCategoryRules.removeAll { $0.scope == rule.scope && $0.value == rule.value }
+    }
+  }
+  /// Adds the message's graymail category, or Promotions, to the category rule for its sender's domain, or for its address at a shared mailbox provider.
+  private mutating func saveCategoryRule(
+    _ messageCategory: MailCategory?,
+    scopedTo address: String,
+    domain: String?
+  ) {
+    let category = messageCategory.flatMap { $0.isGraymail ? $0 : nil } ?? .promotion
+    let (scope, value) =
+      domain.flatMap { SharedMailboxDomains.contains($0) ? nil : (RuleScope.domain, $0) }
+      ?? (.address, address)
+    var rule =
+      senderCategoryRules.first { $0.scope == scope && $0.value == value }
+      ?? SenderCategoryRule(scope: scope, value: value, categories: [])
+    rule.categories.insert(category)
+    rule.updatedAt = .now
+    senderCategoryRules.removeAll { $0.id == rule.id }
+    senderCategoryRules.append(rule)
+    senderCategoryRules = Array(
+      senderCategoryRules.sorted { $0.updatedAt < $1.updatedAt }.suffix(RetentionLimits.senderRules)
+    )
   }
   private func isOwnAddress(_ address: String) -> Bool {
     ownAddresses.contains { $0.caseInsensitiveCompare(address) == .orderedSame }

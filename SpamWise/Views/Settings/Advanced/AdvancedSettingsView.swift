@@ -98,7 +98,9 @@ private struct DiagnosticsSection: View {
       LabeledContent {
         HStack {
           if mail.moveTest.isBusy {
-            ProgressView { Text("Testing the selected message…") }.labelsHidden().controlSize(.small)
+            ProgressView { Text("Testing the selected message…") }.labelsHidden().controlSize(
+              .small
+            )
           }
           Button("Test Selected Message") { mail.testDisposableMessage() }
             .disabled(mail.moveTest.isBusy)

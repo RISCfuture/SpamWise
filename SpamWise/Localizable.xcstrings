@@ -1587,6 +1587,22 @@
         }
       }
     },
+    "Imported category rules: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas por categoría importadas: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles par catégorie importées : %lld"
+          }
+        }
+      }
+    },
     "Importing history…": {
       "localizations": {
         "es": {
@@ -1599,6 +1615,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importation de l’historique…"
+          }
+        }
+      }
+    },
+    "Junk %@ from %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar a No deseado %@ de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indésirables : %@ de %@"
           }
         }
       }
@@ -2373,6 +2405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer la clé API %@ ?"
+          }
+        }
+      }
+    },
+    "Removed the category rule for %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminó la regla por categoría de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle par catégorie de %@ supprimée"
           }
         }
       }

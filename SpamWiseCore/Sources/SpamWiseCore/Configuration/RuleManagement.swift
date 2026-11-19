@@ -88,11 +88,49 @@ public enum RuleManagement {
       state.invalidatePendingWork(.senderRuleRemoved(scope: rule.scope, value: rule.value))
     }
   }
+  /// The saved category rules, sorted by identity.
+  public static func categoryRules(store: Store) async throws -> [SenderCategoryRule] {
+    try await StateRepository.load(store, StateSlices([.categoryRules])).senderCategoryRules
+      .sorted { $0.id < $1.id }
+  }
+  /// Removes only the selected category rule; existing mail actions are not reversed.
+  public static func removeCategoryRule(id: String, store: Store) async throws {
+    try await StateRepository.update(store, loading: StateSlices([.categoryRules])) { state in
+      guard let rule = state.senderCategoryRules.first(where: { $0.id == id }) else { return }
+      state.senderCategoryRules.removeAll { $0.id == id }
+      state.invalidatePendingWork(
+        .senderCategoryRuleRemoved(scope: rule.scope, value: rule.value)
+      )
+    }
+  }
   /// Serializes rules without mail bodies, API keys or correction examples.
-  public static func exportRules(_ rules: [SenderRule]) throws -> Data {
-    guard rules.count <= maximumRules else { throw RuleManagementError.tooManyRules }
+  public static func exportRules(
+    _ rules: [SenderRule],
+    categoryRules: [SenderCategoryRule] = []
+  ) throws -> Data {
+    guard rules.count <= maximumRules, categoryRules.count <= maximumRules else {
+      throw RuleManagementError.tooManyRules
+    }
     let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    return try encoder.encode(Archive(rules: rules.sorted { $0.id < $1.id }))
+    return try encoder.encode(
+      Archive(
+        rules: rules.sorted { $0.id < $1.id },
+        categoryRules: categoryRules.isEmpty ? nil : categoryRules.sorted { $0.id < $1.id }
+      )
+    )
+  }
+  /// Validates category rules' values and categories, returning them with normalized values.
+  static func validated(_ categoryRules: [SenderCategoryRule]) throws -> [SenderCategoryRule] {
+    guard categoryRules.count <= maximumRules else { throw RuleManagementError.invalidArchive }
+    return try categoryRules.map {
+      guard !$0.categories.isEmpty else { throw RuleManagementError.invalidRule }
+      return SenderCategoryRule(
+        scope: $0.scope,
+        value: try normalized($0.value, scope: $0.scope),
+        categories: $0.categories,
+        updatedAt: $0.updatedAt
+      )
+    }
   }
   /**
    Validates a whole archive and describes how importing it would change `rules`, saving nothing.
@@ -100,9 +138,10 @@ public enum RuleManagement {
    - Throws: ``RuleManagementError/invalidArchive`` for an oversized, malformed or unsupported
      archive, or ``RuleManagementError/invalidRule`` when any rule in it is invalid.
    */
-  public static func previewImport(_ data: Data, against rules: [SenderRule]) throws
-    -> RuleImportPreview
-  {
+  public static func previewImport(
+    _ data: Data,
+    against rules: [SenderRule]
+  ) throws -> RuleImportPreview {
     guard data.count <= maximumArchiveBytes else { throw RuleManagementError.invalidArchive }
     let archive: Archive
     do { archive = try JSONDecoder().decode(Archive.self, from: data) } catch {
@@ -118,18 +157,35 @@ public enum RuleManagement {
         disposition: $0.disposition
       )
     }
-    return RuleImportPreview(rules: imported, replacing: rules)
+    return RuleImportPreview(
+      rules: imported,
+      categoryRules: try validated(archive.categoryRules ?? []),
+      replacing: rules
+    )
   }
   /// Merges a previewed archive; its rules replace the saved rules of the same scope and value.
   public static func commitImport(_ preview: RuleImportPreview, store: Store) async throws {
-    let rules = preview.rules
-    try await StateRepository.update(store, loading: StateSlices([.rules])) { state in
+    let rules = preview.rules, categoryRules = preview.categoryRules
+    try await StateRepository.update(store, loading: StateSlices([.rules, .categoryRules])) {
+      state in
       for rule in rules { state.rules = Gates.replacing(rule, in: state.rules) }
-      guard state.rules.count <= maximumRules else { throw RuleManagementError.tooManyRules }
+      for rule in categoryRules {
+        state.senderCategoryRules.removeAll { $0.id == rule.id }
+        state.senderCategoryRules.append(rule)
+      }
+      guard state.rules.count <= maximumRules, state.senderCategoryRules.count <= maximumRules
+      else { throw RuleManagementError.tooManyRules }
       state.invalidatePendingWork(.senderRulesImported(count: rules.count))
+      if !categoryRules.isEmpty {
+        state.audit(.senderCategoryRulesImported(count: categoryRules.count))
+      }
     }
   }
-  private struct Archive: Codable { var version = 1; var rules: [SenderRule] }
+  private struct Archive: Codable {
+    var version = 1
+    var rules: [SenderRule]
+    var categoryRules: [SenderCategoryRule]?
+  }
 }
 
 /// What importing a validated sender-rule archive would change, before it is committed.
@@ -142,12 +198,17 @@ public struct RuleImportPreview: Sendable {
   public let unchanged: Int
   /// Rules that change the disposition of a saved rule, including ``blocksToAllow``.
   public let replaced: Int
+  /// The archive's normalized category rules, which replace saved ones of the same scope and value.
+  let categoryRules: [SenderCategoryRule]
+  /// How many category rules the archive carries.
+  public var categoryRuleCount: Int { categoryRules.count }
   /// The addresses and domains whose Block rules would become Allow rules, sorted.
   public let blocksToAllow: [String]
 
   /// Compares `rules` with the `saved` rules they would replace; a later duplicate wins.
-  init(rules: [SenderRule], replacing saved: [SenderRule]) {
-    self.rules = rules
+  init(rules: [SenderRule], categoryRules: [SenderCategoryRule] = [], replacing saved: [SenderRule])
+  {
+    self.rules = rules; self.categoryRules = categoryRules
     let current = Dictionary(saved.map { ($0.id, $0.disposition) }, uniquingKeysWith: { $1 })
     let incoming = Dictionary(rules.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values
     added = incoming.count { current[$0.id] == nil }
