@@ -121,6 +121,15 @@ public protocol MailSweepSource: MailClientAdapter {
   func folderPage(_ folder: MailFolder, offset: Int, limit: Int, since: Date?) async throws
     -> MailPage
   /**
+   Creates `leaves` as mailboxes of `parent` in one account, keeping those that already exist, and
+   returns each leaf's resolved folder in order.
+
+   - Throws: ``IntegrationError`` when a name is already used by another mailbox of the account, or
+     the folders can't be created or resolved.
+   */
+  func createFolders(accountID: String, parent: String, leaves: [String]) async throws
+    -> [MailFolder]
+  /**
    Reads one page of a history mailbox, newest first.
 
    Sent pages may hold only headers. An account without a uniquely resolvable mailbox returns
@@ -131,6 +140,12 @@ public protocol MailSweepSource: MailClientAdapter {
 }
 
 extension MailSweepSource {
+  /// Clients without configurable folders cannot create any.
+  public func createFolders(accountID _: String, parent _: String, leaves _: [String])
+    throws -> [MailFolder]
+  {
+    throw IntegrationError.folderUnresolved
+  }
   /// Clients without configurable folders cannot resolve any folder plan.
   public func folderPage(_: MailFolder, offset _: Int, limit _: Int, since _: Date?)
     throws -> MailPage

@@ -320,6 +320,19 @@ enum PreviewHelper {
     orders.enabled = true
     let receipts = MailFolderPlan(folder: .init(accountID: "gmail", path: ["Receipts"]))
     model.shared.state.settings.mailOptions.folderPlans = [orders, receipts]
+    var entries = TrainingFolderSet.intents.map { intent in
+      TrainingFolderSet.Entry(
+        intent: intent,
+        folder: .init(
+          accountID: "icloud",
+          path: [TrainingFolderSet.parentName, TrainingFolders.leafName(for: intent)]
+        )
+      )
+    }
+    for index in entries.indices.dropLast() { entries[index].baselineValidated = true }
+    model.shared.state.settings.mailOptions.trainingFolders["icloud"] = TrainingFolderSet(
+      entries: entries
+    )
     return model
   }
 

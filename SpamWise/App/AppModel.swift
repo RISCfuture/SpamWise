@@ -31,6 +31,7 @@ public final class AppModel {
   let messages: MessageAccessModel
   let rules: RulesModel
   let folders: FolderPlansModel
+  let training: TrainingFoldersModel
   let olderMail: OlderMailModel
   let corpus: CorpusModel
   let backup: BackupModel
@@ -76,6 +77,7 @@ public final class AppModel {
     messages = MessageAccessModel(services: services)
     rules = RulesModel(services: services, shared: shared)
     folders = FolderPlansModel(services: services, shared: shared, mail: mail)
+    training = TrainingFoldersModel(services: services, shared: shared)
     olderMail = OlderMailModel(services: services, shared: shared)
     corpus = CorpusModel(services: services, shared: shared)
     backup = BackupModel(services: services)

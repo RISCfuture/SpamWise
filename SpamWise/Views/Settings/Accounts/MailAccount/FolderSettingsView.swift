@@ -3,12 +3,13 @@ import SpamWiseCore
 import MailIntegration
 
 /**
- Mail folders SpamWise filters or learns from: the saved plans, and a plan being added or changed.
+ Mail folders SpamWise filters or learns from: the saved plans, a plan being added or changed, and each account's training folders.
 
  Choosing another folder or closing the sheet asks first while the plan has unsaved changes.
  */
 struct FolderSettingsView: View {
   let folders: FolderPlansModel
+  let training: TrainingFoldersModel
   let shared: SharedStateModel
   let accounts: [MailAccount]
   @State private var selection = ""
@@ -30,6 +31,15 @@ struct FolderSettingsView: View {
     NavigationStack {
       Form {
         SavedFolderPlansSection(folders: folders, shared: shared, accountName: accountName)
+        Section {
+          TrainingFoldersContent(training: training, accounts: accounts)
+        } header: {
+          Text("Train from any device")
+        } footer: {
+          Text(
+            "Drag mail into a “Train as …” folder on any device to teach SpamWise. Drag mail SpamWise junked back to your Inbox to mark it Good. Folders On My Mac aren’t seen."
+          )
+        }
         Section("Add or change a plan") {
           HStack {
             Button("Refresh Folders") { folders.discoverFolders() }
@@ -66,9 +76,7 @@ struct FolderSettingsView: View {
               }
             }
             OperationStatusView(operation: folders.saving, identifier: "folders.saveStatus")
-            if plan.purpose == .filter {
-              FolderPreviewControls(folders: folders, plan: plan, page: $page)
-            }
+            FolderPreviewControls(folders: folders, plan: plan, page: $page)
           }
         }
       }
@@ -158,7 +166,7 @@ private struct SavedFolderPlansSection: View {
   }
 }
 
-/// One saved plan: its folder and purpose, whether it still resolves, and its controls.
+/// One saved plan: its folder, whether it still resolves, and its controls.
 private struct SavedFolderPlanRow: View {
   let folders: FolderPlansModel
   let status: FolderPlanStatus
@@ -185,7 +193,6 @@ private struct SavedFolderPlanRow: View {
       }
     } label: {
       Text("\(accountName): \(plan.folder.displayName)")
-      Text(plan.purpose.localizedTitle)
     }
     .confirmationDialog(
       "Remove the plan for “\(plan.folder.displayName)”?",
@@ -240,60 +247,34 @@ private struct FolderPlanFields: View {
   @Binding var plan: MailFolderPlan
 
   var body: some View {
-    Picker("Purpose", selection: $plan.purpose) {
-      ForEach(MailFolderPurpose.allCases, id: \.self) { purpose in
-        Text(purpose.localizedTitle).tag(purpose)
-      }
-    }
-    if plan.purpose == .filter {
-      DatePicker("Filter mail received on or after", selection: $plan.startDate)
-    } else {
-      Text("Use an empty folder named “\(TrainingFolders.name(for: plan.purpose) ?? "")”.")
-      Text(
-        "Messages you put in this folder teach SpamWise. Keep it separate from your Junk mailbox and server filters."
-      )
-      .foregroundStyle(.secondary)
-    }
+    DatePicker("Filter mail received on or after", selection: $plan.startDate)
     Toggle("Process this folder automatically", isOn: $plan.enabled)
     Text("If you rename or delete the folder in Mail, SpamWise stops processing it.")
       .foregroundStyle(.secondary)
   }
 }
 
-extension MailFolderPurpose {
-  var localizedTitle: String {
-    switch self {
-      case .filter: String(localized: "Filter new mail")
-      case .trainGood: String(localized: "Learn Good from placed mail")
-      case .trainJunk: String(localized: "Learn Junk from placed mail")
-    }
-  }
-}
-
 #Preview("Saved plans") {
   let model = PreviewHelper.foldersModel()
-  FolderSettingsView(folders: model.folders, shared: model.shared, accounts: model.mail.accounts)
+  FolderSettingsView(
+    folders: model.folders,
+    training: model.training,
+    shared: model.shared,
+    accounts: model.mail.accounts
+  )
 }
 #Preview("No saved plans") {
   let model = PreviewHelper.model()
-  FolderSettingsView(folders: model.folders, shared: model.shared, accounts: model.mail.accounts)
+  FolderSettingsView(
+    folders: model.folders,
+    training: model.training,
+    shared: model.shared,
+    accounts: model.mail.accounts
+  )
 }
 #Preview("Filtering plan") {
   Form {
     FolderPlanFields(plan: .constant(.init(folder: .init(accountID: "preview", path: ["Orders"]))))
-  }
-  .formStyle(.grouped)
-}
-#Preview("Training plan") {
-  Form {
-    FolderPlanFields(
-      plan: .constant(
-        .init(
-          folder: .init(accountID: "preview", path: ["SpamWise Train Good"]),
-          purpose: .trainGood
-        )
-      )
-    )
   }
   .formStyle(.grouped)
 }

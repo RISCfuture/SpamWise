@@ -82,6 +82,9 @@ extension Pipeline {
     batch: CorrectionBatch?
   ) async throws -> DecisionRecord {
     let message = try MIMEParser().parse(envelope.raw)
+    let sweptAccounts =
+      trainingPlanID == nil
+      ? [] : try await MailHealthRepository.load(store).keys.filter { !$0.hasPrefix("folder:") }
     let selection = try await StateRepository.transaction(store) { transaction in
       try transaction.loadClaim(for: envelope.identity)
       let state = transaction.state
@@ -105,7 +108,9 @@ extension Pipeline {
         state.records.first { $0.id == id }
       }
       return (
-        seed: seed, annotation: claimed?.reviewAnnotation, category: claimed?.verdict?.category
+        seed: seed, annotation: claimed?.reviewAnnotation, category: claimed?.verdict?.category,
+        origin: trainingPlanID == nil
+          ? nil : try transaction.originAccount(of: envelope.identity, among: sweptAccounts)
       )
     }
     var request = CorrectionRequest(
@@ -117,7 +122,31 @@ extension Pipeline {
     request.seed = selection.seed
     request.reviewAnnotation = selection.annotation
     request.category = selection.category
+    request.originAccountID = selection.origin
     request.batch = batch
     return try await correct(request, adapter: adapter, message: message)
+  }
+}
+
+extension StateTransaction {
+  /**
+   The other account whose records already hold this message, if any.
+
+   A message placed in another account's training folder is a copy that now lives there;
+   its content and Message-ID identify it in the account it came from.
+   */
+  fileprivate func originAccount(of identity: MessageIdentity, among sweptAccounts: [String]) throws
+    -> String?
+  {
+    let mailOptions = state.settings.mailOptions
+    let candidates = Set(state.settings.validatedAccounts)
+      .union(mailOptions.accountIDs ?? []).union(mailOptions.trainingFolders.keys)
+      .union(sweptAccounts)
+      .subtracting([identity.accountID ?? ""]).sorted()
+    return try candidates.first { accountID in
+      var other = identity
+      other.accountID = accountID
+      return try !recordIDs(identityKey: other.key).isEmpty
+    }
   }
 }

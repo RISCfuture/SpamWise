@@ -5,12 +5,16 @@ public protocol TrainingFolderFailure: Error {}
 
 /// Why a placement in a training folder was not applied as a correction.
 public enum TrainingFolderError: TrainingFolderFailure, Sendable, Equatable, LocalizedError {
-  /// Filtering is paused, or the plan is missing, turned off or has no validated empty baseline.
+  /// Filtering is paused, or the training folder is missing, turned off or has no validated empty baseline.
   case planInactive
-  /// The message is not in the plan's dedicated folder, or its label differs from the plan's.
+  /// The message is not in the training folder, or its intent differs from the folder's.
   case placementMismatch
   /// The placement was already applied or recorded.
   case alreadyClaimed
+  /// A training folder already holds mail, so earlier placements cannot be told apart.
+  case notEmpty(folder: String)
+  /// The account has no training folders yet.
+  case notCreated
   /// A general description of the skipped placement.
   public var errorDescription: String? {
     String(localized: "The training folder placement couldn’t be applied.", bundle: .module)
@@ -20,16 +24,33 @@ public enum TrainingFolderError: TrainingFolderFailure, Sendable, Equatable, Loc
     switch self {
       case .planInactive:
         String(
-          localized: "Filtering is paused, or the training folder plan is off or unvalidated.",
+          localized: "Filtering is paused, or the training folders are off or unvalidated.",
           bundle: .module
         )
       case .placementMismatch:
         String(
-          localized: "The message isn’t in the training folder its plan names.",
+          localized: "The message isn’t in a training folder for this kind of correction.",
           bundle: .module
         )
       case .alreadyClaimed:
         String(localized: "This placement was already applied.", bundle: .module)
+      case .notEmpty(let folder):
+        String(localized: "The folder “\(folder)” isn’t empty.", bundle: .module)
+      case .notCreated:
+        String(localized: "This account has no training folders yet.", bundle: .module)
+    }
+  }
+  /// What the user can do about it.
+  public var recoverySuggestion: String? {
+    switch self {
+      case .notEmpty:
+        String(
+          localized:
+            "Move its messages elsewhere so the folder is empty, then turn training on again.",
+          bundle: .module
+        )
+      case .notCreated: String(localized: "Create the training folders first.", bundle: .module)
+      case .planInactive, .placementMismatch, .alreadyClaimed: nil
     }
   }
 }
@@ -43,34 +64,42 @@ public enum TrainingFolders {
       bundle: .module
     )
   }
-  /// Required dedicated name, kept distinct from ordinary Junk or Inbox membership.
-  public static func name(for purpose: MailFolderPurpose) -> String? {
-    switch purpose {
-      case .filter: nil
-      case .trainGood: "SpamWise Train Good"
-      case .trainJunk: "SpamWise Train Junk"
-    }
-  }
+  /// The names of the four folders, in ``TrainingFolderSet/intents`` order.
+  public static var leafNames: [String] { TrainingFolderSet.intents.map(leafName(for:)) }
   /// Stable correction claim for one observed placement.
   public static func key(planID: String, identity: MessageIdentity) -> String {
     planID + ":" + identity.key
   }
+  /// The localized name of the folder for `intent`, inside the `SpamWise` folder.
+  public static func leafName(for intent: CorrectionIntent) -> String {
+    switch intent {
+      case .unwantedSender: String(localized: "Train as Unwanted Sender", bundle: .module)
+      case .unwantedMarketing: String(localized: "Train as Unwanted Marketing", bundle: .module)
+      case .spam: String(localized: "Train as Spam", bundle: .module)
+      case .phishing: String(localized: "Train as Phishing", bundle: .module)
+      case .good: preconditionFailure("Good has no training folder")
+    }
+  }
+  /**
+   The claim for one placement, or nil when it does not come from a training folder.
+
+   The folder must belong to an enabled set with a validated empty baseline, the message must
+   be in it, and `intent` must be the folder's.
+   */
   static func claimKey(
     planID: String?,
-    label: MailLabel,
+    intent: CorrectionIntent?,
     identity: MessageIdentity,
     state: AppState
   ) throws(TrainingFolderError) -> String? {
     guard let planID else { return nil }
     guard !state.settings.paused,
-      let plan = state.settings.mailOptions.folderPlans.first(where: { $0.id == planID }),
-      plan.enabled, plan.trainingBaselineValidated
+      let entry = state.settings.mailOptions.trainingFolders.values.lazy
+        .filter(\.enabled).compactMap({ $0.entry(forFolderID: planID) }).first,
+      entry.baselineValidated
     else { throw .planInactive }
-    guard plan.folder.accountID == identity.accountID,
-      plan.folder.path.last == identity.mailbox,
-      plan.folder.path.last == name(for: plan.purpose),
-      (plan.purpose == .trainGood && label == .inbox)
-        || (plan.purpose == .trainJunk && label == .junk)
+    guard entry.folder.accountID == identity.accountID,
+      entry.folder.path.last == identity.mailbox, entry.intent == intent
     else { throw .placementMismatch }
     let key = key(planID: planID, identity: identity)
     guard state.trainingClaims[key] == nil else { throw .alreadyClaimed }
@@ -149,6 +178,109 @@ public enum TrainingFolders {
       try transaction.commit()
       return overflowed
     }
+  }
+}
+
+extension TrainingFolders {
+  /**
+   Creates an account's four training folders in Mail, if they don't exist, and saves them turned off.
+
+   Each folder is checked for being empty, so that mail already in it is never mistaken for a
+   new placement. Folders SpamWise already saved for the account keep their enabled state and
+   validated baselines.
+
+   - Throws: The source's failure to create or resolve the folders, including a name that
+     another mailbox of the account already uses.
+   */
+  @discardableResult
+  public static func create(accountID: String, source: any MailSweepSource, store: Store)
+    async throws -> TrainingFolderSet
+  {
+    let folders = try await source.createFolders(
+      accountID: accountID,
+      parent: TrainingFolderSet.parentName,
+      leaves: leafNames
+    )
+    let existing = try await StateRepository.load(store, StateSlices()).settings.mailOptions
+      .trainingFolders[accountID]
+    var entries = zip(TrainingFolderSet.intents, folders).map {
+      TrainingFolderSet.Entry(intent: $0, folder: $1)
+    }
+    for index in entries.indices {
+      let kept = existing?.entry(forFolderID: entries[index].id)?.baselineValidated == true
+      entries[index].baselineValidated =
+        kept ? true : try await isEmpty(entries[index], source: source)
+    }
+    var set = TrainingFolderSet(entries: entries)
+    set.enabled = existing?.enabled ?? false
+    let saved = set
+    try await StateRepository.editSettings(store) {
+      $0.mailOptions.trainingFolders[accountID] = saved
+    }
+    return saved
+  }
+
+  /**
+   Turns automatic processing of an account's training folders on or off.
+
+   Turning it on first checks that every folder is empty; turning it off forgets the folders'
+   claims and observations and requires the next check.
+
+   - Throws: ``TrainingFolderError/notCreated`` without a saved set, or
+     ``TrainingFolderError/notEmpty(folder:)``.
+   */
+  public static func setEnabled(
+    _ enabled: Bool,
+    accountID: String,
+    source: any MailSweepSource,
+    store: Store
+  ) async throws {
+    guard
+      var set = try await StateRepository.load(store, StateSlices()).settings.mailOptions
+        .trainingFolders[accountID]
+    else { throw TrainingFolderError.notCreated }
+    if enabled {
+      for index in set.entries.indices where !set.entries[index].baselineValidated {
+        guard try await isEmpty(set.entries[index], source: source) else {
+          throw TrainingFolderError.notEmpty(folder: set.entries[index].folder.displayName)
+        }
+        set.entries[index].baselineValidated = true
+      }
+    } else {
+      for index in set.entries.indices { set.entries[index].baselineValidated = false }
+    }
+    set.enabled = enabled
+    try await save(set, accountID: accountID, forgetting: enabled ? [] : set.entries, store: store)
+  }
+
+  /// Removes an account's saved training folders and their claims; the folders and their mail stay in Mail.
+  public static func remove(accountID: String, store: Store) async throws {
+    guard
+      let set = try await StateRepository.load(store, StateSlices()).settings.mailOptions
+        .trainingFolders[accountID]
+    else { throw TrainingFolderError.notCreated }
+    try await save(nil, accountID: accountID, forgetting: set.entries, store: store)
+  }
+
+  private static func isEmpty(_ entry: TrainingFolderSet.Entry, source: any MailSweepSource)
+    async throws -> Bool
+  {
+    try await source.folderPage(entry.folder, offset: 0, limit: 1, since: nil).total == 0
+  }
+
+  private static func save(
+    _ set: TrainingFolderSet?,
+    accountID: String,
+    forgetting entries: [TrainingFolderSet.Entry],
+    store: Store
+  ) async throws {
+    let folderIDs = entries.map(\.id)
+    try await StateRepository.editSettings(
+      store,
+      { $0.mailOptions.trainingFolders[accountID] = set },
+      alongside: StateSlices([.training]),
+      applying: { state in folderIDs.forEach { state.forgetTraining(of: $0) } }
+    )
   }
 }
 

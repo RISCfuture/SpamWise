@@ -65,6 +65,22 @@
         }
       }
     },
+    "Another mailbox in the account is already named “%@”, so SpamWise can’t tell the two apart.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro buzón de la cuenta ya se llama «%@», así que SpamWise no puede distinguirlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre boîte du compte s’appelle déjà « %@ » ; SpamWise ne pourrait pas les distinguer."
+          }
+        }
+      }
+    },
     "Check the message in Mail.": {
       "localizations": {
         "es": {
@@ -177,18 +193,18 @@
         }
       }
     },
-    "Create a dedicated folder named “%@” in Mail, then select it.": {
+    "Create the training folders first.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea en Mail una carpeta dedicada llamada “%@” y selecciónala."
+            "value": "Crea primero las carpetas de entrenamiento."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Créez dans Mail un dossier dédié nommé « %@ », puis sélectionnez-le."
+            "value": "Créez d’abord les dossiers d’entraînement."
           }
         }
       }
@@ -365,18 +381,18 @@
         }
       }
     },
-    "Filtering is paused, or the training folder plan is off or unvalidated.": {
+    "Filtering is paused, or the training folders are off or unvalidated.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El filtrado está en pausa, o el plan de la carpeta de entrenamiento está desactivado o sin validar."
+            "value": "El filtrado está en pausa, o las carpetas de entrenamiento están desactivadas o sin validar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le filtrage est en pause, ou le plan du dossier d’entraînement est désactivé ou non validé."
+            "value": "Le filtrage est en pause, ou les dossiers d’entraînement sont désactivés ou non validés."
           }
         }
       }
@@ -963,18 +979,18 @@
         }
       }
     },
-    "Move its messages elsewhere so the folder is empty, then save the plan again.": {
+    "Move its messages elsewhere so the folder is empty, then turn training on again.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mueve sus mensajes a otro lugar para vaciar la carpeta y vuelve a guardar el plan."
+            "value": "Mueve sus mensajes a otro lugar para vaciar la carpeta y vuelve a activar el entrenamiento."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déplacez ses messages ailleurs pour vider le dossier, puis enregistrez à nouveau la configuration."
+            "value": "Déplacez ses messages ailleurs pour vider le dossier, puis réactivez l’entraînement."
           }
         }
       }
@@ -1071,6 +1087,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimez une configuration que vous n’utilisez plus, puis réessayez."
+          }
+        }
+      }
+    },
+    "Rename that mailbox in Mail, then create the folders again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia el nombre de ese buzón en Mail y vuelve a crear las carpetas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommez cette boîte dans Mail, puis recréez les dossiers."
           }
         }
       }
@@ -1611,6 +1643,22 @@
         }
       }
     },
+    "The folder “%@” isn’t empty.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta “%@” no está vacía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier « %@ » n’est pas vide."
+          }
+        }
+      }
+    },
     "The Mail action failed or was cancelled; its result is unknown. Not retried.": {
       "localizations": {
         "es": {
@@ -1767,44 +1815,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La configuration du dossier n’existe plus."
-          }
-        }
-      }
-    },
-    "The folder “%@” isn’t empty.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La carpeta “%@” no está vacía."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dossier « %@ » n’est pas vide."
-          }
-        }
-      }
-    },
-    "The folder “%@” isn’t named “%@”.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "The folder “%1$@” isn’t named “%2$@”."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La carpeta “%1$@” no se llama “%2$@”."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dossier « %1$@ » ne s’appelle pas « %2$@ »."
           }
         }
       }
@@ -1969,18 +1979,18 @@
         }
       }
     },
-    "The message isn’t in the training folder its plan names.": {
+    "The message isn’t in a training folder for this kind of correction.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El mensaje no está en la carpeta de entrenamiento que indica su plan."
+            "value": "El mensaje no está en una carpeta de entrenamiento para este tipo de corrección."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le message ne se trouve pas dans le dossier d’entraînement indiqué par son plan."
+            "value": "Le message n’est pas dans un dossier d’entraînement pour ce type de correction."
           }
         }
       }
@@ -2209,6 +2219,22 @@
         }
       }
     },
+    "This account has no training folders yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta aún no tiene carpetas de entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce compte n’a pas encore de dossiers d’entraînement."
+          }
+        }
+      }
+    },
     "This kind of correction applies only to the sender’s address, not its domain.": {
       "localizations": {
         "es": {
@@ -2285,6 +2311,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet identifiant de demande a déjà servi pour une autre demande."
+          }
+        }
+      }
+    },
+    "Train as Phishing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenar como phishing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraîner comme hameçonnage"
+          }
+        }
+      }
+    },
+    "Train as Spam": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenar como spam"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraîner comme spam"
+          }
+        }
+      }
+    },
+    "Train as Unwanted Marketing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenar como marketing no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraîner comme marketing indésirable"
+          }
+        }
+      }
+    },
+    "Train as Unwanted Sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenar como remitente no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraîner comme expéditeur indésirable"
           }
         }
       }

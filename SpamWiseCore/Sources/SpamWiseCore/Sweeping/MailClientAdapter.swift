@@ -146,6 +146,8 @@ public enum IntegrationError: MailIntegrationFailure, LocalizedError, Sendable, 
   case ambiguous
   /// The configured account or exact mailbox path cannot be resolved uniquely.
   case folderUnresolved
+  /// Another mailbox of the account, or its Inbox or Junk, already has the requested folder's name.
+  case folderNameInUse(String)
   /// The resolved message no longer matches its recorded state.
   case staleMessage
   /// The account's Inbox and Junk mailboxes have not been validated.
@@ -195,6 +197,12 @@ public enum IntegrationError: MailIntegrationFailure, LocalizedError, Sendable, 
             "The configured account or folder couldn’t be found uniquely.",
           bundle: .module
         )
+      case .folderNameInUse(let name):
+        String(
+          localized:
+            "Another mailbox in the account is already named “\(name)”, so SpamWise can’t tell the two apart.",
+          bundle: .module
+        )
       case .staleMessage:
         String(localized: "The message no longer matches its recorded state.", bundle: .module)
       case .accountUnverified:
@@ -217,6 +225,11 @@ public enum IntegrationError: MailIntegrationFailure, LocalizedError, Sendable, 
           bundle: .module
         )
       case .folderUnresolved: String(localized: "Select the folder again.", bundle: .module)
+      case .folderNameInUse:
+        String(
+          localized: "Rename that mailbox in Mail, then create the folders again.",
+          bundle: .module
+        )
       case .notProbeMessage:
         String(
           localized:

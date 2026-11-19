@@ -72,5 +72,19 @@ extension MailScripts {
             return my pageRows(candidates, firstIndex, pageLimit, true, false)
         end timeout
     end \(MailHandler.folderPage.rawValue)
+    on \(MailHandler.folderCreate.rawValue)(accountID, parentName, leafNames)
+        with timeout of \(creationTimeoutSeconds) seconds
+            set targetAccount to my accountByID(accountID)
+            tell application "Mail"
+                tell targetAccount
+                    repeat with leafName in leafNames
+                        make new mailbox with properties {name:parentName & "/" & (contents of \
+    leafName)}
+                    end repeat
+                end tell
+            end tell
+            return true
+        end timeout
+    end \(MailHandler.folderCreate.rawValue)
     """
 }

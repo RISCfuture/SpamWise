@@ -160,6 +160,8 @@ public struct DecisionRecord: Codable, Sendable, Equatable, Identifiable {
   public var junkMarkError: String?
   /// Learning identity of the text that was classified, so corrections replace its sample.
   public var sampleID: String?
+  /// The account the message was first received in, when a training placement found it in another account's folder.
+  public var originAccountID: String?
   /// Creates a record with a new ID and the current date, storing an empty subject as nil.
   public init(
     identity: MessageIdentity,
@@ -209,12 +211,13 @@ public struct DecisionRecord: Codable, Sendable, Equatable, Identifiable {
     junkMarkOutcome = values.lenient(.junkMarkOutcome, default: nil)
     junkMarkError = values.lenient(.junkMarkError, default: nil)
     sampleID = values.lenient(.sampleID, default: nil)
+    originAccountID = values.lenient(.originAccountID, default: nil)
   }
   private enum CodingKeys: String, CodingKey {
     case id, date, identity, sender, subject, evidence, verdict, threats, decision, outcome
     case actionError, path, latency, revision, correctedLabel, correctionUndone, actionSettled
     case actionNeverSent, readStatusOutcome, readStatusError, junkMarkOutcome, junkMarkError
-    case sampleID
+    case sampleID, originAccountID
   }
 }
 extension DecisionRecord {

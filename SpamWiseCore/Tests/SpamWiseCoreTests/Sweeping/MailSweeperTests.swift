@@ -9,7 +9,9 @@ private actor StubSweepSource: PositionalInboxSource {
   private var folderMessages: [String: [MailEnvelope]] = [:]
   private var failures: [String: any Error] = [:]
   private let accountIDs: [String]
+  private var missingFolders: Set<String> = []
   private(set) var actions: [MailAction] = []
+  private(set) var folderPageReads: [String: Int] = [:]
 
   init(_ inboxes: [(String, [MailEnvelope])]) {
     accountIDs = inboxes.map(\.0)
@@ -52,6 +54,7 @@ private actor StubSweepSource: PositionalInboxSource {
   func deliver(_ envelope: MailEnvelope, to accountID: String) {
     inboxes[accountID, default: []].insert(envelope, at: 0)
   }
+  func remove(_ folder: MailFolder) { missingFolders.insert(folder.id) }
   func place(_ envelopes: [MailEnvelope], in folder: MailFolder) {
     folderMessages[folder.id] = envelopes
   }
@@ -68,7 +71,9 @@ private actor StubSweepSource: PositionalInboxSource {
   func folderPage(_ folder: MailFolder, offset: Int, limit: Int, since _: Date?) throws
     -> MailPage
   {
-    Self.page(folderMessages[folder.id] ?? [], offset: offset, limit: limit)
+    folderPageReads[folder.id, default: 0] += 1
+    if missingFolders.contains(folder.id) { throw IntegrationError.folderUnresolved }
+    return Self.page(folderMessages[folder.id] ?? [], offset: offset, limit: limit)
   }
   func historyPage(accountID _: String, mailbox _: HistoryMailbox, offset _: Int, limit _: Int)
     throws -> MailPage
@@ -108,20 +113,37 @@ struct `Mail sweeper` {
     sweeper(source) { _ in label }
   }
 
-  /// A sweeper whose classifier labels each message by its subject.
+  /// A sweeper whose classifier labels each message by its subject, as mail of `category`.
   private func sweeper(
     _ source: StubSweepSource,
+    category: MailCategory = .unknown,
     labelling label: @escaping @Sendable (String) -> MailLabel
   ) -> MailSweeper {
+    MailSweeper(
+      source: source,
+      store: store,
+      pipeline: pipeline(category: category, labelling: label)
+    )
+  }
+
+  private func pipeline(
+    category: MailCategory = .unknown,
+    labelling label: @escaping @Sendable (String) -> MailLabel
+  ) -> Pipeline {
     let classified = classified
-    let pipeline = Pipeline(
+    return Pipeline(
       store: store,
       classifier: MockClassifier(operation: { input in
         classified.append(input.message.subject)
-        return Verdict(label: label(input.message.subject), confidence: 99, reason: "fixture")
+        return Verdict(
+          label: label(input.message.subject),
+          category: category,
+          categoryConfidence: category == .unknown ? nil : 99,
+          confidence: 99,
+          reason: "fixture"
+        )
       })
     )
-    return MailSweeper(source: source, store: store, pipeline: pipeline)
   }
 
   /// Saves an enabled filtering plan for `folder` and turns on live actions for its account.
@@ -137,14 +159,30 @@ struct `Mail sweeper` {
     }
   }
 
-  /// Saves an enabled, validated Train Junk plan and returns it.
-  private func savedTrainJunkPlan() async throws -> MailFolderPlan {
-    let folder = MailFolder(accountID: "account", path: ["SpamWise Train Junk"])
-    var plan = MailFolderPlan(folder: folder, purpose: .trainJunk)
-    plan.enabled = true; plan.trainingBaselineValidated = true
-    let saved = plan
-    try await StateRepository.editSettings(store) { $0.mailOptions.folderPlans = [saved] }
-    return saved
+  /// Saves an enabled training set with validated baselines for `accountID`, returning its folders by intent.
+  @discardableResult
+  private func savedTrainingFolders(_ accountID: String = "account") async throws
+    -> [CorrectionIntent: MailFolder]
+  {
+    var set = TrainingFolderSet(
+      entries: TrainingFolderSet.intents.map { intent in
+        var entry = TrainingFolderSet.Entry(
+          intent: intent,
+          folder: .init(
+            accountID: accountID,
+            path: [TrainingFolderSet.parentName, TrainingFolders.leafName(for: intent)]
+          )
+        )
+        entry.baselineValidated = true
+        return entry
+      }
+    )
+    set.enabled = true
+    let saved = set
+    try await StateRepository.editSettings(store) {
+      $0.mailOptions.trainingFolders[accountID] = saved
+    }
+    return Dictionary(uniqueKeysWithValues: set.entries.map { ($0.intent, $0.folder) })
   }
 
   /// Turns on live actions for `accountID`.
@@ -204,9 +242,9 @@ struct `Mail sweeper` {
   func `trains past a placement that cannot be corrected and does not retry it every sweep`()
     async throws
   {
-    let plan = try await savedTrainJunkPlan(), folder = plan.folder
+    let folder = try await savedTrainingFolders()[.unwantedSender]!
     let source = StubSweepSource([("account", [])])
-    let mailbox = folder.path[0]
+    let mailbox = folder.path[1]
     await source.place(
       [
         StubSweepSource.message("account", 1, mailbox: mailbox, from: "not an address"),
@@ -221,7 +259,7 @@ struct `Mail sweeper` {
     #expect(first.failures == 0)
     let corrected = try await records().filter { $0.path == .correction }
     #expect(corrected.compactMap(\.identity.localID).sorted() == [2, 3])
-    let health = try await MailHealthRepository.load(store, key: MailSweeper.healthKey(for: plan))
+    let health = try await MailHealthRepository.load(store, key: MailSweeper.healthKey(for: folder))
     #expect(health?.lastCompletedSweep != nil)
     #expect(health.map { [$0.coverage.classified, $0.coverage.unclassified] } == [2, 1])
 
@@ -234,9 +272,9 @@ struct `Mail sweeper` {
   func `moves a training placement corrected in dry run once filtering acts on mail`()
     async throws
   {
-    let folder = try await savedTrainJunkPlan().folder
+    let folder = try await savedTrainingFolders()[.unwantedSender]!
     let source = StubSweepSource([("account", [])])
-    await source.place([StubSweepSource.message("account", 1, mailbox: folder.path[0])], in: folder)
+    await source.place([StubSweepSource.message("account", 1, mailbox: folder.path[1])], in: folder)
     let sweeper = sweeper(source)
 
     try await sweeper.sweep(dryRun: true, limit: 20)
@@ -253,9 +291,9 @@ struct `Mail sweeper` {
   func `leaves a training placement in place once its dry-run correction is undone`()
     async throws
   {
-    let folder = try await savedTrainJunkPlan().folder
+    let folder = try await savedTrainingFolders()[.unwantedSender]!
     let source = StubSweepSource([("account", [])])
-    await source.place([StubSweepSource.message("account", 1, mailbox: folder.path[0])], in: folder)
+    await source.place([StubSweepSource.message("account", 1, mailbox: folder.path[1])], in: folder)
     let sweeper = sweeper(source)
 
     try await sweeper.sweep(dryRun: true, limit: 20)
@@ -263,6 +301,128 @@ struct `Mail sweeper` {
     try await goLive(folder.accountID)
     for _ in 1...2 { try await sweeper.sweep(dryRun: false, limit: 20) }
     #expect(await source.actions.isEmpty)
+  }
+
+  @Test
+  func `corrects one placement in each training folder as that folder's intent`() async throws {
+    let folders = try await savedTrainingFolders()
+    let source = StubSweepSource([("account", [])])
+    var names: [CorrectionIntent: String] = [:]
+    for (index, intent) in TrainingFolderSet.intents.enumerated() {
+      let folder = try #require(folders[intent])
+      names[intent] = "Message \(index + 1)"
+      await source.place(
+        [StubSweepSource.message("account", index + 1, mailbox: folder.path[1])],
+        in: folder
+      )
+    }
+    let summary = try await sweeper(source).sweep(dryRun: true, limit: 20)
+    #expect(summary.failures == 0)
+    let saved = try await StateRepository.load(store, StateSlices([.corrections]))
+    let intents = Dictionary(
+      uniqueKeysWithValues: saved.corrections.map { ($0.subject, $0.intent) }
+    )
+    for intent in TrainingFolderSet.intents {
+      #expect(intents[try #require(names[intent])] == intent)
+    }
+    #expect(classified.all.isEmpty)
+  }
+
+  @Test
+  func `takes a placed message's category from the decision that claimed it`() async throws {
+    let folders = try await savedTrainingFolders()
+    let folder = try #require(folders[.unwantedMarketing])
+    let source = StubSweepSource([("account", [])])
+    let original = StubSweepSource.message("account", 1)
+    var placed = original
+    placed.identity.mailbox = folder.path[1]
+    await source.place([placed], in: folder)
+    try await goLive("account")
+    _ = await pipeline(category: .newsletter) { _ in .review }
+      .process(original, adapter: source, forceDryRun: false)
+    try await sweeper(source).sweep(dryRun: true, limit: 20)
+    let rule = try #require(
+      try await StateRepository.load(store, StateSlices([.categoryRules])).senderCategoryRules
+        .first
+    )
+    #expect(rule.categories == [.newsletter])
+  }
+
+  @Test
+  func `reads each empty training folder once and corrects nothing`() async throws {
+    let folders = try await savedTrainingFolders()
+    let source = StubSweepSource([("account", [])])
+    let sweeper = sweeper(source)
+    try await sweeper.sweep(dryRun: true, limit: 20)
+    for folder in folders.values {
+      #expect(await source.folderPageReads[folder.id] == 1)
+      let health = try await MailHealthRepository.load(
+        store,
+        key: MailSweeper.healthKey(for: folder)
+      )
+      #expect(health?.lastCompletedSweep != nil && health?.nextOffset == 0)
+    }
+    #expect(try await records().isEmpty)
+  }
+
+  @Test
+  func `fails closed for a missing training folder and still sweeps the others`() async throws {
+    let folders = try await savedTrainingFolders()
+    let missing = try #require(folders[.spam]), present = try #require(folders[.phishing])
+    let source = StubSweepSource([("account", [])])
+    await source.remove(missing)
+    await source.place(
+      [StubSweepSource.message("account", 1, mailbox: present.path[1])],
+      in: present
+    )
+    let summary = try await sweeper(source).sweep(dryRun: true, limit: 20)
+    #expect(summary.failures == 1)
+    let health = try await MailHealthRepository.load(
+      store,
+      key: MailSweeper.healthKey(for: missing)
+    )
+    #expect(health?.failure != nil)
+    #expect(try await records().filter { $0.path == .correction }.count == 1)
+  }
+
+  @Test
+  func `forgets the claims of a training set when it is turned off`() async throws {
+    let folder = try await savedTrainingFolders()[.unwantedSender]!
+    let source = StubSweepSource([("account", [])])
+    await source.place([StubSweepSource.message("account", 1, mailbox: folder.path[1])], in: folder)
+    try await sweeper(source).sweep(dryRun: true, limit: 20)
+    #expect(
+      try await StateRepository.load(store, StateSlices([.training])).trainingClaims.count == 1
+    )
+    try await TrainingFolders.setEnabled(false, accountID: "account", source: source, store: store)
+    let state = try await StateRepository.load(store, StateSlices([.training]))
+    #expect(state.trainingClaims.isEmpty)
+    let set = try #require(state.settings.mailOptions.trainingFolders["account"])
+    #expect(!set.enabled && set.entries.allSatisfy { !$0.baselineValidated })
+  }
+
+  @Test
+  func `trains a copy placed in another account's folder and moves it only within that account`()
+    async throws
+  {
+    let folder = try await savedTrainingFolders("other")[.spam]!
+    let source = StubSweepSource([("account", []), ("other", [])])
+    let original = StubSweepSource.message("account", 1)
+    var copy = original
+    copy.identity.accountID = "other"
+    copy.identity.mailbox = folder.path[1]
+    await source.place([copy], in: folder)
+    try await goLive("other")
+    _ = await pipeline { _ in .inbox }.process(original, adapter: source, forceDryRun: true)
+    try await sweeper(source).sweep(dryRun: false, limit: 20)
+    let correction = try #require(try await records().first { $0.path == .correction })
+    #expect(correction.identity.accountID == "other")
+    #expect(correction.originAccountID == "account")
+    #expect(await source.actions == [.moveToJunk])
+    let example = try #require(
+      try await StateRepository.load(store, StateSlices([.corrections])).corrections.first
+    )
+    #expect(example.isQuotable(inAccount: "account") && !example.isQuotable(inAccount: "other"))
   }
 
   @Test

@@ -20,6 +20,11 @@ public struct MailDestinations: Sendable {
   /// Host name of the account's incoming mail server, or empty when Mail reports none.
   public let server: String
 
+  /// The names of the Inbox and Junk mailboxes themselves, without their parent folders.
+  public var specialMailboxNames: [String] {
+    (inbox + junk).compactMap { $0.split(separator: "/").last.map(String.init) }
+  }
+
   /// Whether both Mail.app roles resolve uniquely; this does not validate server behavior.
   public var isUnambiguous: Bool { inbox.count == 1 && junk.count == 1 }
 

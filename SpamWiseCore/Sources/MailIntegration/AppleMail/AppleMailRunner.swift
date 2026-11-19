@@ -306,6 +306,7 @@ extension MailRequest {
       case .accountPage: .accountPage
       case .folders: .folderList
       case .folderPage: .folderPage
+      case .createFolders: .folderCreate
       case .destinations: .destinationNames
       case .find: .findMessages
       case .apply: .applyAction
@@ -327,6 +328,8 @@ extension MailRequest {
           + Self.window(offset: offset, limit: limit)
           + Self.optional(since)
       case .destinations(let accountID): [.string(accountID)]
+      case let .createFolders(accountID, parent, leaves):
+        [.string(accountID), .string(parent), .list(leaves.map(ScriptArgument.string))]
       case let .find(accountID, messageID, localID, mailbox):
         [
           .string(accountID), .string(messageID ?? ""), .integer(localID ?? -1),

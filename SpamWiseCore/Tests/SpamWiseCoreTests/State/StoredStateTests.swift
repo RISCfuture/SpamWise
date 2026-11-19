@@ -201,8 +201,8 @@ func `keeps the stored names of camel-case enum cases`() {
     (AuditEvent.Kind.backupRestore, "backupRestore"),
     (AuditEvent.Kind.corpusImport, "corpusImport"),
     (AuditEvent.Kind.corpusForget, "corpusForget"),
-    (MailFolderPurpose.trainGood, "trainGood"),
-    (MailFolderPurpose.trainJunk, "trainJunk"),
+    (CorrectionIntent.unwantedSender, "unwantedSender"),
+    (CorrectionIntent.unwantedMarketing, "unwantedMarketing"),
     (IncomingRoute.mailRule, "mailRule"),
     (DecisionPath.unreadableSender, "unreadableSender")
   ]
@@ -262,4 +262,29 @@ func `reads corrections and reasons saved before intents existed`() throws {
     )
   )
   #expect(label.intent == nil && label.threat == nil)
+}
+
+@Test
+func `drops folder plans saved for training and keeps filtering plans and training folders`() throws
+{
+  let folder = #"{"accountID": "a", "path": ["Orders"]}"#
+  let json = """
+    {"folderPlans": [
+      {"folder": \(folder), "purpose": "filter", "enabled": true},
+      {"folder": {"accountID": "a", "path": ["SpamWise Train Junk"]}, "purpose": "trainJunk"},
+      {"folder": \(folder)}
+    ],
+    "trainingFolders": {"a": {"enabled": true, "entries": [
+      {"intent": "spam", "folder": {"accountID": "a", "path": ["SpamWise", "Spam"]}, \
+    "baselineValidated": true},
+      {"intent": "good", "folder": {"accountID": "a", "path": ["SpamWise", "Good"]}},
+      {"intent": "retired", "folder": {"accountID": "a", "path": ["SpamWise", "Old"]}}
+    ]}}}
+    """
+  let preferences = try JSONDecoder().decode(MailPreferences.self, from: Data(json.utf8))
+  #expect(preferences.folderPlans.map(\.folder.path) == [["Orders"], ["Orders"]])
+  #expect(preferences.folderPlans.map(\.enabled) == [true, false])
+  let set = try #require(preferences.trainingFolders["a"])
+  #expect(set.enabled)
+  #expect(set.entries.map(\.intent) == [.spam] && set.entries.map(\.baselineValidated) == [true])
 }

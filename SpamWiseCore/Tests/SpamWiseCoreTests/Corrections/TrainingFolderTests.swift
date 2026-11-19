@@ -7,23 +7,24 @@ struct `Training folder corrections` {
   private let store: Store
   private let adapter = RecordingAdapter()
   private let pipeline: Pipeline
-  /// A message placed in the Train Good folder.
+  /// A message placed in the Train as Unwanted Sender folder.
   private let selected: MailEnvelope
-  private let plan: MailFolderPlan
+  private let entry: TrainingFolderSet.Entry
 
-  /// Saves an enabled Train Good plan whose baseline is validated.
+  /// Saves an enabled training set whose baselines are validated.
   init() async throws {
     store = try testStore()
     var selected = try envelope()
-    selected.identity.mailbox = "SpamWise Train Good"
-    self.selected = selected
-    var plan = MailFolderPlan(
-      folder: .init(accountID: "account-A", path: ["SpamWise Train Good"]),
-      purpose: .trainGood
+    let entry = TrainingFolderSet.Entry(
+      intent: .unwantedSender,
+      folder: .init(
+        accountID: "account-A",
+        path: [TrainingFolderSet.parentName, TrainingFolders.leafName(for: .unwantedSender)]
+      )
     )
-    plan.enabled = true
-    plan.trainingBaselineValidated = true
-    self.plan = plan
+    selected.identity.mailbox = entry.folder.path.last
+    self.selected = selected
+    self.entry = entry
     pipeline = Pipeline(
       store: store,
       classifier: MockClassifier(operation: { _ in
@@ -31,20 +32,29 @@ struct `Training folder corrections` {
         throw ClassificationError.configuration
       })
     )
-    try await save(plan)
+    try await save(validated: true)
   }
 
-  private func save(_ plan: MailFolderPlan) async throws {
-    try await StateRepository.editSettings(store) { $0.mailOptions.folderPlans = [plan] }
+  private func save(validated: Bool, enabled: Bool = true) async throws {
+    var entry = entry
+    entry.baselineValidated = validated
+    var set = TrainingFolderSet(entries: [entry])
+    set.enabled = enabled
+    let saved = set
+    try await StateRepository.editSettings(store) {
+      $0.mailOptions.trainingFolders["account-A"] = saved
+    }
   }
 
   @discardableResult
-  private func correct() async throws -> DecisionRecord {
+  private func correct(_ intent: CorrectionIntent = .unwantedSender) async throws
+    -> DecisionRecord
+  {
     try await pipeline.correct(
       envelope: selected,
-      label: .inbox,
+      intent: intent,
       adapter: adapter,
-      trainingPlanID: plan.id
+      trainingPlanID: entry.id
     )
   }
 
@@ -57,7 +67,7 @@ struct `Training folder corrections` {
   ) async throws -> Bool {
     try await TrainingFolders.observe(
       identities,
-      planID: plan.id,
+      planID: entry.id,
       sweepComplete: sweepComplete,
       canReleaseClaims: canReleaseClaims,
       settling: settling,
@@ -86,10 +96,21 @@ struct `Training folder corrections` {
 
   @Test
   func `refuses corrections from a folder whose baseline is unvalidated`() async throws {
-    var unvalidated = plan
-    unvalidated.trainingBaselineValidated = false
-    try await save(unvalidated)
+    try await save(validated: false)
     await #expect(throws: TrainingFolderError.planInactive) { try await correct() }
+  }
+
+  @Test
+  func `refuses corrections from a disabled set`() async throws {
+    try await save(validated: true, enabled: false)
+    await #expect(throws: TrainingFolderError.planInactive) { try await correct() }
+  }
+
+  @Test(arguments: [CorrectionIntent.good, .unwantedMarketing, .spam, .phishing])
+  func `refuses a placement whose intent is not the folder's`(_ intent: CorrectionIntent)
+    async throws
+  {
+    await #expect(throws: TrainingFolderError.placementMismatch) { try await correct(intent) }
   }
 
   @Test
@@ -103,20 +124,20 @@ struct `Training folder corrections` {
   }
 
   @Test
-  func `keeps claims but not observations a sweep cannot release, and forgets both with the plan`()
+  func `keeps claims but not observations a sweep cannot release, and forgets both with the set`()
     async throws
   {
     try await correct()
     try await observe(canReleaseClaims: false)
     let incomplete = try await state()
     #expect(incomplete.trainingClaims.count == 1)
-    #expect(incomplete.trainingObservations[plan.id]?.isEmpty == true)
+    #expect(incomplete.trainingObservations[entry.id]?.isEmpty == true)
     try await observe([selected.identity], canReleaseClaims: false)
-    #expect(try await state().trainingObservations[plan.id]?.isEmpty == true)
-    try await FolderPlans.remove(planID: plan.id, in: store)
+    #expect(try await state().trainingObservations[entry.id]?.isEmpty == true)
+    try await TrainingFolders.remove(accountID: "account-A", store: store)
     let removed = try await state()
     #expect(removed.trainingClaims.isEmpty)
-    #expect(removed.trainingObservations[plan.id] == nil)
+    #expect(removed.trainingObservations[entry.id] == nil)
   }
 
   @Test
@@ -166,11 +187,11 @@ struct `Training folder corrections` {
     let others = otherPlacements(RetentionLimits.trainingObservations + 1)
     #expect(try await observe(others, sweepComplete: false))
     let partial = try await state()
-    #expect(partial.trainingObservations[plan.id]?.count == RetentionLimits.trainingObservations)
+    #expect(partial.trainingObservations[entry.id]?.count == RetentionLimits.trainingObservations)
     #expect(try await observe())
     let finished = try await state()
     #expect(finished.trainingClaims.count == 1)
-    #expect(finished.trainingObservations[plan.id]?.isEmpty == true)
+    #expect(finished.trainingObservations[entry.id]?.isEmpty == true)
     #expect(try await !observe())
     #expect(try await state().trainingClaims.isEmpty)
   }

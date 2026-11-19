@@ -200,6 +200,8 @@ struct CorrectionRequest: Sendable {
   var scope: RuleScope = .address
   /// The training folder whose placement this correction claims, if any.
   var trainingPlanID: String?
+  /// The account the message was first received in, when it was placed in another account's training folder.
+  var originAccountID: String?
   /// The category the user gave the message, replacing the model's unless the intent gives one.
   var category: MailCategory?
   /// The record of an explicitly selected message, saved with the correction that corrects it.
@@ -313,7 +315,7 @@ extension AppState {
     let previous = records[index], before = self
     let trainingKey = try TrainingFolders.claimKey(
       planID: request.trainingPlanID,
-      label: label,
+      intent: request.intent,
       identity: previous.identity,
       state: self
     )
@@ -341,7 +343,9 @@ extension AppState {
       excerpt: "",
       label: label,
       promptScope: request.intent?.quotesExample == false
-        ? nil : previous.identity.accountID.map(CorrectionExample.PromptScope.account)
+        ? nil
+        : (request.originAccountID ?? previous.identity.accountID)
+          .map(CorrectionExample.PromptScope.account)
     )
     example.sampleID = sampleID
     example.intent = request.intent
@@ -374,6 +378,7 @@ extension AppState {
     )
     correction.correctedLabel = label
     correction.sampleID = sampleID
+    correction.originAccountID = request.originAccountID
     correctionUndo = CorrectionUndo(
       state: before,
       source: previous,

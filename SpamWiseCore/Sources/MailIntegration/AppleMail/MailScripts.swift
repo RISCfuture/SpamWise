@@ -23,6 +23,7 @@ enum MailHandler: String, CaseIterable {
   case accountPage = "accountpage"
   case folderList = "folderlist"
   case folderPage = "folderpage"
+  case folderCreate = "foldercreate"
   case destinationNames = "destinationnames"
   case findMessages = "findmessages"
   case applyAction = "applyaction"
@@ -47,6 +48,8 @@ enum MailScripts {
   static let maximumSearchedMailboxes = 100
   /// Limit for each individual Apple Event sent to Mail.
   static let eventTimeoutSeconds = 8
+  /// Limit for the Apple Event that creates mailboxes, which Mail may take longer to answer.
+  static let creationTimeoutSeconds = 25
   /// What the action handler returns, without changing the message, when it already shows the
   /// requested orange flag or background, or has no junk mark to clear.
   static let alreadyAnnotated = "already"

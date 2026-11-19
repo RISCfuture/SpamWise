@@ -33,11 +33,17 @@ struct MailAccountsView: View {
       Button("Configure Folders…") {
         showsFolders = true
         model.folders.discoverFolders()
+        model.training.refresh()
       }
       .accessibilityIdentifier("accounts.folders")
     }
     .sheet(isPresented: $showsFolders) {
-      FolderSettingsView(folders: model.folders, shared: model.shared, accounts: accounts)
+      FolderSettingsView(
+        folders: model.folders,
+        training: model.training,
+        shared: model.shared,
+        accounts: accounts
+      )
     }
   }
 }

@@ -505,6 +505,38 @@
         }
       }
     },
+    "Block this sender; teach nothing else": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear a este remitente; no enseñar nada más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquer cet expéditeur ; ne rien enseigner d’autre"
+          }
+        }
+      }
+    },
+    "Bulk junk from nobody you know": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo masivo no deseado de nadie que conozcas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier indésirable de masse d’un inconnu"
+          }
+        }
+      }
+    },
     "Changes to rules, additional instructions and learning appear here.": {
       "localizations": {
         "es": {
@@ -809,6 +841,22 @@
         }
       }
     },
+    "Connect SpamWise to Mail to create training folders.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta SpamWise con Mail para crear carpetas de entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez SpamWise à Mail pour créer des dossiers d’entraînement."
+          }
+        }
+      }
+    },
     "Connected to Mail. Found the Inbox and Junk mailboxes for %lld of %lld accounts.": {
       "localizations": {
         "en": {
@@ -1085,6 +1133,38 @@
         }
       }
     },
+    "Create Folders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear carpetas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer les dossiers"
+          }
+        }
+      }
+    },
+    "Create Missing Folders…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear carpetas que faltan…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer les dossiers manquants…"
+          }
+        }
+      }
+    },
     "Create New Key": {
       "localizations": {
         "es": {
@@ -1129,6 +1209,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créer une clé de récupération"
+          }
+        }
+      }
+    },
+    "Create training folders in “%@”?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Crear carpetas de entrenamiento en «%@»?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer les dossiers d’entraînement dans « %@ » ?"
+          }
+        }
+      }
+    },
+    "Create Training Folders…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear carpetas de entrenamiento…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer les dossiers d’entraînement…"
           }
         }
       }
@@ -1273,6 +1385,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne pas traiter mes propres adresses comme des personnes que je connais"
+          }
+        }
+      }
+    },
+    "Drag mail into a “Train as …” folder on any device to teach SpamWise. Drag mail SpamWise junked back to your Inbox to mark it Good. Folders On My Mac aren’t seen.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra correo a una carpeta «Entrenar como…» en cualquier dispositivo para enseñar a SpamWise. Arrastra de vuelta a tu Bandeja de entrada el correo que SpamWise envió a No deseado para marcarlo como bueno. Las carpetas En este Mac no se ven."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser du courrier vers un dossier « Entraîner comme… » sur n’importe quel appareil pour enseigner SpamWise. Faites glisser dans votre boîte de réception un message que SpamWise a placé dans Indésirables pour le marquer comme souhaité. Les dossiers Sur mon Mac ne sont pas vus."
+          }
+        }
+      }
+    },
+    "Drag mail into a “Train as …” folder on your iPhone, iPad or Mac, and SpamWise learns from it the next time it checks.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra correo a una carpeta «Entrenar como…» en tu iPhone, iPad o Mac, y SpamWise aprenderá de él la próxima vez que revise."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser du courrier vers un dossier « Entraîner comme… » sur votre iPhone, iPad ou Mac, et SpamWise en tirera des leçons à sa prochaine vérification."
+          }
+        }
+      }
+    },
+    "Drag mail SpamWise junked back to your Inbox to mark it Good.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra de vuelta a tu Bandeja de entrada el correo que SpamWise envió a No deseado para marcarlo como bueno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser dans votre boîte de réception un message que SpamWise a placé dans Indésirables pour le marquer comme souhaité."
           }
         }
       }
@@ -1635,6 +1795,22 @@
         }
       }
     },
+    "Junk this kind of mail from this sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar a No deseado este tipo de correo de este remitente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placer ce type de courrier de cet expéditeur dans Indésirables"
+          }
+        }
+      }
+    },
     "Just This Sender": {
       "localizations": {
         "es": {
@@ -1743,6 +1919,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type de message"
+          }
+        }
+      }
+    },
+    "Learn from these folders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprender de estas carpetas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apprendre de ces dossiers"
           }
         }
       }
@@ -1907,6 +2099,22 @@
         }
       }
     },
+    "Mail trying to trick you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo que intenta engañarte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier qui essaie de vous piéger"
+          }
+        }
+      }
+    },
     "Mail uses the Gmail label “%@” as this account’s Junk instead of Gmail’s Spam, so Gmail’s own filter doesn’t learn from the mail SpamWise moves there. In Mail, select Spam in the account’s [Gmail] folder, choose Mailbox › Use This Mailbox For › Junk, then choose Check Mailboxes.": {
       "localizations": {
         "es": {
@@ -1935,6 +2143,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Messages dont vous ne voulez peut-être pas"
+          }
+        }
+      }
+    },
+    "Mail you want": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo que quieres"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier que vous souhaitez"
           }
         }
       }
@@ -2073,6 +2297,22 @@
         }
       }
     },
+    "Missing in Mail": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta en Mail"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absent de Mail"
+          }
+        }
+      }
+    },
     "Move All to Junk": {
       "localizations": {
         "es": {
@@ -2117,6 +2357,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun message indésirable dont apprendre n’a été trouvé. Vérifiez la connexion à Mail, puis relancez l’analyse."
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no comprobada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore vérifié"
+          }
+        }
+      }
+    },
+    "Not empty": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está vacía"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non vide"
           }
         }
       }
@@ -2325,6 +2597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heures calmes"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt"
           }
         }
       }
@@ -2793,6 +3081,22 @@
         }
       }
     },
+    "SpamWise creates these folders in Mail, in this account only:\n%@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise crea estas carpetas en Mail, solo en esta cuenta:\n%@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise crée ces dossiers dans Mail, uniquement dans ce compte :\n%@"
+          }
+        }
+      }
+    },
     "SpamWise Data Unavailable": {
       "localizations": {
         "es": {
@@ -2837,6 +3141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "SpamWise n’est ni affiliée à Anthropic, ni approuvée ou parrainée par Anthropic. Claude est une marque d’Anthropic PBC."
+          }
+        }
+      }
+    },
+    "SpamWise reads only the folders it creates inside your accounts. A folder On My Mac on another Mac is never seen.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise solo lee las carpetas que crea dentro de tus cuentas. Una carpeta En este Mac de otro Mac nunca se ve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise ne lit que les dossiers qu’il crée dans vos comptes. Un dossier Sur mon Mac d’un autre Mac n’est jamais vu."
           }
         }
       }
@@ -3061,6 +3381,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cette édition inclut aussi **swift-log**, sous licence Apache, version 2.0 ; **GitHubUpdateChecker**, **swift-markdown-ui** et **NetworkImage**, sous licence MIT ; et **swift-cmark**, sous licence BSD à 2 clauses."
+          }
+        }
+      }
+    },
+    "Train from any device": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenar desde cualquier dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraîner depuis n’importe quel appareil"
+          }
+        }
+      }
+    },
+    "Training folders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpetas de entrenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossiers d’entraînement"
+          }
+        }
+      }
+    },
+    "Training folders are ready. Turn training on to start learning.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las carpetas de entrenamiento están listas. Activa el entrenamiento para empezar a aprender."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dossiers d’entraînement sont prêts. Activez l’entraînement pour commencer à apprendre."
+          }
+        }
+      }
+    },
+    "Training folders are unavailable when SpamWise reads mail over IMAP.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las carpetas de entrenamiento no están disponibles cuando SpamWise lee el correo por IMAP."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dossiers d’entraînement ne sont pas disponibles quand SpamWise lit le courrier via IMAP."
           }
         }
       }
@@ -4245,22 +4629,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filtrer"
-          }
-        }
-      }
-    },
-    "Filter new mail": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filtrar correo nuevo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filtrer les nouveaux messages"
           }
         }
       }
@@ -5465,22 +5833,6 @@
         }
       }
     },
-    "Purpose": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Propósito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usage"
-          }
-        }
-      }
-    },
     "Quiet from": {
       "localizations": {
         "es": {
@@ -6553,6 +6905,22 @@
         }
       }
     },
+    "Working with Mail’s folders…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajando con las carpetas de Mail…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traitement des dossiers de Mail…"
+          }
+        }
+      }
+    },
     "Working…": {
       "localizations": {
         "es": {
@@ -6565,6 +6933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traitement en cours…"
+          }
+        }
+      }
+    },
+    "You can skip this now and create the folders later in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes omitir esto ahora y crear las carpetas más tarde en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez ignorer cette étape et créer les dossiers plus tard dans les réglages."
           }
         }
       }
@@ -11923,22 +12307,6 @@
         }
       }
     },
-    "Use an empty folder named “%@”.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa una carpeta vacía llamada “%@”."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilisez un dossier vide nommé « %@ »."
-          }
-        }
-      }
-    },
     "Waiting for you to allow access to Mail…": {
       "localizations": {
         "es": {
@@ -15819,38 +16187,6 @@
         }
       }
     },
-    "Learn Good from placed mail": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aprender deseado del correo colocado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apprendre « légitime » des messages placés"
-          }
-        }
-      }
-    },
-    "Learn Junk from placed mail": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aprender no deseado del correo colocado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apprendre « indésirable » des messages placés"
-          }
-        }
-      }
-    },
     "Go through this week’s mail marked for Review.": {
       "localizations": {
         "es": {
@@ -16011,22 +16347,6 @@
         }
       }
     },
-    "Messages you put in this folder teach SpamWise. Keep it separate from your Junk mailbox and server filters.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los mensajes que pongas en esta carpeta enseñan a SpamWise. Mantenla separada de tu buzón de correo no deseado y de los filtros del servidor."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les messages que vous placez dans ce dossier entraînent SpamWise. Gardez-le distinct de votre boîte d’indésirables et des filtres du serveur."
-          }
-        }
-      }
-    },
     "New mail": {
       "localizations": {
         "es": {
@@ -16103,22 +16423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun"
-          }
-        }
-      }
-    },
-    "Not checked yet": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no comprobada"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore vérifié"
           }
         }
       }

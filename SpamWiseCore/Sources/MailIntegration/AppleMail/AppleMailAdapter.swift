@@ -16,10 +16,13 @@ public actor AppleMailAdapter: MailClientAdapter {
   public static let defaultMoveSettlingTime = Duration.seconds(30)
   /// Default delay between observations of a moved message.
   public static let defaultObservationInterval = Duration.seconds(2)
+  /// Default delay before the first re-read of the folder list after creating folders, doubled for each further re-read.
+  public static let defaultFolderListRetryDelay = Duration.milliseconds(500)
   let runner: any AppleEventRunner
   let callTimeLimit: Duration
   let moveSettlingTime: Duration
   let observationInterval: Duration
+  let folderListRetryDelay: Duration
   /// Holds the messages whose orange flag or background SpamWise set.
   let reviewMarks: Store?
 
@@ -35,6 +38,8 @@ public actor AppleMailAdapter: MailClientAdapter {
      - moveSettlingTime: Longest time to wait for Mail to show a moved message or an
        unconfirmed Review change.
      - observationInterval: Delay between observations of a moved message or Review change.
+     - folderListRetryDelay: Delay before the first re-read of the folder list after creating
+       folders, doubled for each further re-read.
      - reviewMarks: The store recording each orange flag or background SpamWise set. Clearing
        Review removes only those, so without a store it removes none.
    */
@@ -43,12 +48,14 @@ public actor AppleMailAdapter: MailClientAdapter {
     callTimeLimit: Duration = defaultCallTimeLimit,
     moveSettlingTime: Duration = defaultMoveSettlingTime,
     observationInterval: Duration = defaultObservationInterval,
+    folderListRetryDelay: Duration = defaultFolderListRetryDelay,
     reviewMarks: Store? = nil
   ) {
     self.runner = runner
     self.callTimeLimit = max(.zero, callTimeLimit)
     self.moveSettlingTime = max(.zero, moveSettlingTime)
     self.observationInterval = max(.zero, observationInterval)
+    self.folderListRetryDelay = max(.zero, folderListRetryDelay)
     self.reviewMarks = reviewMarks
   }
 

@@ -36,6 +36,10 @@ public enum MailSweepEvent: Sendable {
   case folderSwept(MailFolderPlan)
   /// A folder plan's page failed; the failure is saved in its health.
   case folderFailed(MailFolderPlan, any Error)
+  /// A training folder's page was handled and its health was saved.
+  case trainingFolderSwept(TrainingFolderSet.Entry)
+  /// A training folder's page failed; the failure is saved in its health.
+  case trainingFolderFailed(TrainingFolderSet.Entry, any Error)
   /// Relationship history could not be updated; only stored history is known.
   case historyUnavailable(any Error)
 }
@@ -109,7 +113,10 @@ public actor MailSweeper {
   }
 
   /// Health key of a folder plan, separate from account keys.
-  public static func healthKey(for plan: MailFolderPlan) -> String { "folder:" + plan.id }
+  public static func healthKey(for plan: MailFolderPlan) -> String { healthKey(for: plan.folder) }
+
+  /// Health key of a folder, shared by its filter plan and its training role.
+  public static func healthKey(for folder: MailFolder) -> String { "folder:" + folder.id }
 
   /// Rethrows `error` as cancellation when it is one or the task was cancelled.
   static func rethrowCancellation(_ error: any Error) throws {
@@ -148,6 +155,11 @@ public actor MailSweeper {
     }
     guard scope.includesFolders else { return summary }
     summary.failures += try await sweepFolders(dryRun: dryRun, limit: limit, onEvent: onEvent)
+    summary.failures += try await sweepTrainingFolders(
+      dryRun: dryRun,
+      limit: limit,
+      onEvent: onEvent
+    )
     return summary
   }
 

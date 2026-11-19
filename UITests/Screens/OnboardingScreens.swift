@@ -21,7 +21,7 @@ struct IntroductionScreen {
     let mail = continueSetup().continueSetup()
     mail.checkMailPermission()
     XCTAssertTrue(mail.waitForPermissionDenied())
-    return mail.continueSetup().continueSetup().finish()
+    return mail.continueSetup().continueSetup().continueSetup().finish()
   }
 }
 
@@ -97,6 +97,35 @@ struct CategoryPreferencesScreen {
   /// Waits until `choice` is selected for `category`.
   func waitForChoice(_ choice: GraymailChoice, for category: String) -> Bool {
     segment(choice, for: category).waitForSelection()
+  }
+
+  func continueSetup() -> TrainingSetupScreen {
+    app.buttons["setup.continue"].click()
+    return TrainingSetupScreen.waitForLanding(in: app)
+  }
+}
+
+/// The step that offers to create the training folders; it can be skipped.
+@MainActor
+struct TrainingSetupScreen {
+  let app: XCUIApplication
+
+  /// Whether the step offers to create folders for any account.
+  var offersCreation: Bool {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'training.create.'"))
+      .firstMatch.exists
+  }
+
+  static func waitForLanding(in app: XCUIApplication) -> Self {
+    XCTAssertTrue(
+      app.staticTexts["setup.training"].waitForExistence(timeout: UITestTiming.transition)
+    )
+    return Self(app: app)
+  }
+
+  /// Waits for the notice that no Mail account is connected to create folders in.
+  func waitForNoAccountsNotice() -> Bool {
+    app.staticTexts["training.noAccounts"].waitForExistence(timeout: UITestTiming.transition)
   }
 
   func continueSetup() -> FinishSetupScreen {

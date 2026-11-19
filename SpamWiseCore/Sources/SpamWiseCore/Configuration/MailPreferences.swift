@@ -26,13 +26,15 @@ public struct MailPreferences: Codable, Sendable, Equatable {
    Allow rules reach the classifier as evidence instead of deciding messages.
    */
   public var trustedAuthServers: [String: Set<String>] = [:]
-  /// Explicitly configured non-Inbox filtering and dedicated-training folders.
+  /// Explicitly configured non-Inbox filtering folders.
   public var folderPlans: [MailFolderPlan] = []
+  /// Each account's dedicated training folders, by account identifier.
+  public var trainingFolders: [String: TrainingFolderSet] = [:]
   /// Opt-in read-status follow-up after a confirmed Junk move.
   public var markJunkRead = false
   /// Local notification policy, disabled until the user grants permission and enables it.
   public var notifications = NotificationPreferences()
-  /// Creates defaults that include every account, trust no receiving server and enable no folder plans.
+  /// Creates defaults that include every account, trust no receiving server and enable no folders.
   public init() {}
   /**
    Decodes each field independently, using its default when absent.
@@ -59,13 +61,15 @@ public struct MailPreferences: Codable, Sendable, Equatable {
       default: defaults.excludeOwnAddresses
     )
     trustedAuthServers = values.lenient(.trustedAuthServers, default: defaults.trustedAuthServers)
-    folderPlans = values.lenient(.folderPlans, default: defaults.folderPlans)
+    folderPlans = values.lenient(.folderPlans, default: [LenientElement<MailFolderPlan>]())
+      .compactMap(\.value)
+    trainingFolders = values.lenient(.trainingFolders, default: defaults.trainingFolders)
     markJunkRead = values.lenient(.markJunkRead, default: defaults.markJunkRead)
     notifications = values.lenient(.notifications, default: defaults.notifications)
   }
   private enum CodingKeys: String, CodingKey {
     case localOnly, accountIDs, trustExclusions, excludeOwnAddresses, folderPlans, markJunkRead
-    case notifications, trustedAuthServers
+    case notifications, trustedAuthServers, trainingFolders
   }
 }
 

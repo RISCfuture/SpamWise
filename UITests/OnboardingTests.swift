@@ -25,8 +25,17 @@ final class OnboardingTests: UITestCase {
     let preferences = mail.continueSetup()
     XCTAssertTrue(preferences.waitForChoice(.flag, for: "promotion"))
     preferences.choose(.junk, for: "promotion")
-    let settings = preferences.continueSetup().finish().openPreferencesSettings()
+    let settings = preferences.continueSetup().continueSetup().finish().openPreferencesSettings()
     XCTAssertTrue(settings.waitForChoice(.junk, for: "promotion"))
+  }
+
+  @MainActor
+  func testTrainingStepCanBeSkippedWithoutMailAccounts() {
+    let mail = IntroductionScreen.launchOffline().continueSetup().continueSetup()
+    let training = mail.continueSetup().continueSetup()
+    XCTAssertTrue(training.waitForNoAccountsNotice())
+    XCTAssertFalse(training.offersCreation)
+    _ = training.continueSetup().finish()
   }
 
   @MainActor

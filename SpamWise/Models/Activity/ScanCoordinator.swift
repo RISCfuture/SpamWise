@@ -186,7 +186,9 @@ final class ScanCoordinator {
         progress = ScanProgress(processed: count, total: total)
       case .historyUnavailable:
         historyUnavailable = true
-      case .accountSwept, .accountFailed, .folderSwept, .folderFailed: break
+      case .accountSwept, .accountFailed, .folderSwept, .folderFailed, .trainingFolderSwept,
+        .trainingFolderFailed:
+        break
     }
     await shared.refresh()
   }
