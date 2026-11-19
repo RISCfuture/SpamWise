@@ -110,10 +110,10 @@ struct CategoryPreferencesScreen {
 struct TrainingSetupScreen {
   let app: XCUIApplication
 
-  /// Whether the step offers to create folders for any account.
-  var offersCreation: Bool {
+  /// Waits for the step to offer creating folders for an account.
+  func waitForCreationOffer() -> Bool {
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'training.create.'"))
-      .firstMatch.exists
+      .firstMatch.waitForExistence(timeout: UITestTiming.transition)
   }
 
   static func waitForLanding(in app: XCUIApplication) -> Self {
@@ -121,11 +121,6 @@ struct TrainingSetupScreen {
       app.staticTexts["setup.training"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
-  }
-
-  /// Waits for the notice that no Mail account is connected to create folders in.
-  func waitForNoAccountsNotice() -> Bool {
-    app.staticTexts["training.noAccounts"].waitForExistence(timeout: UITestTiming.transition)
   }
 
   func continueSetup() -> FinishSetupScreen {

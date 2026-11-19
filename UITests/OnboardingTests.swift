@@ -30,11 +30,10 @@ final class OnboardingTests: UITestCase {
   }
 
   @MainActor
-  func testTrainingStepCanBeSkippedWithoutMailAccounts() {
+  func testTrainingStepOffersFolderCreationAndCanBeSkipped() {
     let mail = IntroductionScreen.launchOffline().continueSetup().continueSetup()
     let training = mail.continueSetup().continueSetup()
-    XCTAssertTrue(training.waitForNoAccountsNotice())
-    XCTAssertFalse(training.offersCreation)
+    XCTAssertTrue(training.waitForCreationOffer())
     _ = training.continueSetup().finish()
   }
 
