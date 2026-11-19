@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Network
 import Testing
@@ -246,6 +247,9 @@ func `resolves blocklist answers in process through only the configured resolver
   async throws
 {
   let resolver = try await LoopbackDNSResolver()
+  let descriptors = HighDescriptors.open(reaching: 1100)
+  defer { descriptors.close() }
+  #expect(descriptors.highest >= 1100)
   let listed = await ResolverQuery.addresses(
     of: "listed.example.com.dbl.spamhaus.org",
     resolver: "127.0.0.1",
@@ -397,6 +401,29 @@ private struct SpamhausResponseFixture {
   init(_ status: Int, _ body: String, _ expected: ExternalEvidenceStatus) {
     self.status = status; self.body = body; self.expected = expected
   }
+}
+
+/// Descriptors held open up to a number beyond select()'s 1,024 limit, so a socket made next gets a high one.
+private struct HighDescriptors {
+  private static let maximumOpenFiles: rlim_t = 10_240
+  private let held: [Int32]
+  /// The highest descriptor number held.
+  let highest: Int32
+
+  static func open(reaching number: Int32) -> Self {
+    var limits = rlimit()
+    unsafe getrlimit(RLIMIT_NOFILE, &limits)
+    limits.rlim_cur = max(limits.rlim_cur, min(limits.rlim_max, maximumOpenFiles))
+    unsafe setrlimit(RLIMIT_NOFILE, &limits)
+    var held: [Int32] = []
+    while let descriptor = Optional(unsafe Darwin.open("/dev/null", O_RDONLY)), descriptor >= 0 {
+      held.append(descriptor)
+      if descriptor >= number { break }
+    }
+    return Self(held: held, highest: held.last ?? -1)
+  }
+
+  func close() { for descriptor in held { _ = Darwin.close(descriptor) } }
 }
 
 /// A UDP resolver on 127.0.0.1 that lists every name except those containing “missing”.
