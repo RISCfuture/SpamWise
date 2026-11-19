@@ -130,6 +130,18 @@ public protocol MailSweepSource: MailClientAdapter {
   func createFolders(accountID: String, parent: String, leaves: [String]) async throws
     -> [MailFolder]
   /**
+   Reads the read status and flag of an account's Inbox messages received in a window, without
+   their content, in one request.
+
+   - Returns: The states of at most 1,000 messages, or nil when this client can't report them.
+   */
+  func inboxStates(accountID: String, receivedSince: Date, receivedBefore: Date?) async throws
+    -> [InboxMessageState]?
+  /// Whether SpamWise recorded setting the orange flag on the message and hasn't removed it since.
+  func recordsOrangeFlag(on identity: MessageIdentity) async throws -> Bool
+  /// Forgets the orange flag SpamWise set on the message, once the user cleared it.
+  func forgetOrangeFlag(on identity: MessageIdentity) async
+  /**
    Reads one page of a history mailbox, newest first.
 
    Sent pages may hold only headers. An account without a uniquely resolvable mailbox returns
@@ -140,6 +152,14 @@ public protocol MailSweepSource: MailClientAdapter {
 }
 
 extension MailSweepSource {
+  /// Clients that can't read message marks report none.
+  public func inboxStates(accountID _: String, receivedSince _: Date, receivedBefore _: Date?)
+    -> [InboxMessageState]?
+  { nil }
+  /// Clients that don't flag messages record no flags.
+  public func recordsOrangeFlag(on _: MessageIdentity) -> Bool { false }
+  /// Clients that don't flag messages have no flag to forget.
+  public func forgetOrangeFlag(on _: MessageIdentity) {}
   /// Clients without configurable folders cannot create any.
   public func createFolders(accountID _: String, parent _: String, leaves _: [String])
     throws -> [MailFolder]
@@ -151,6 +171,26 @@ extension MailSweepSource {
     throws -> MailPage
   {
     throw IntegrationError.folderUnresolved
+  }
+}
+
+/// One Inbox message as the user's own marks show it.
+public struct InboxMessageState: Sendable, Equatable {
+  /// The `flagIndex` of Mail's orange flag.
+  public static let orangeFlagIndex = 1
+  /// The `flagIndex` of a message without a flag.
+  public static let noFlagIndex = -1
+  /// The normalized RFC Message-ID.
+  public var messageID: String
+  /// Whether the message was read.
+  public var isRead: Bool
+  /// Mail's flag index; ``noFlagIndex`` when the message carries no flag.
+  public var flagIndex: Int
+
+  /// Creates a state from Mail's marks.
+  public init(messageID: String, isRead: Bool, flagIndex: Int) {
+    self.messageID = GoodCandidate.normalized(messageID)
+    self.isRead = isRead; self.flagIndex = flagIndex
   }
 }
 

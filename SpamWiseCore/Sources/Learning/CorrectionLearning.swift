@@ -8,13 +8,18 @@ public enum CorrectionRetrieval {
   private static let maximumExamples = 100
   private static let senderMatchBonus = 1.0
   private static let domainMatchBonus = 0.25
+  private static let otherLabelScoreFloor = 0.1
+  private static let minimumLimitForOtherLabel = 2
   /**
    Selects relevant corrections; sender and content matches outrank recency.
 
    - Parameters:
      - message: The message the examples are for.
      - corrections: The saved corrections to choose from.
-     - limit: The most examples to return; never more than 100.
+     - limit: The most examples to return; never more than 100. From a limit of two, the last
+       slot goes to the best-matching example of the other label when every example selected
+       shares one label and such an example clears a similarity floor, so a run of one kind
+       of correction doesn't crowd out the other.
      - senderAuthenticated: Whether trusted authentication confirmed the From domain.
        Only then do examples from the same sender or domain rank higher, because a forged From
        address must not pull in the examples of the sender it imitates.
@@ -44,9 +49,23 @@ public enum CorrectionRetrieval {
       let domainBonus = domain != nil && example.domain == domain ? domainMatchBonus : 0
       return ScoredCorrection(example: example, score: similarity + senderBonus + domainBonus)
     }
-    return scored.sorted {
+    let ranked = scored.sorted {
       $0.score == $1.score ? LearningText.newer($0.example, $1.example) : $0.score > $1.score
-    }.prefix(min(maximumExamples, max(0, limit))).map(\.example)
+    }
+    return balanced(ranked, limit: min(maximumExamples, max(0, limit)))
+  }
+  /// The first `limit` of `ranked`, with the best example of the other label in the last slot when all of them share a label.
+  private static func balanced(_ ranked: [ScoredCorrection], limit: Int) -> [CorrectionExample] {
+    var selected = Array(ranked.prefix(limit))
+    if limit >= minimumLimitForOtherLabel, let label = selected.first?.example.label,
+      selected.allSatisfy({ $0.example.label == label }),
+      let other = ranked.dropFirst(limit).first(where: {
+        $0.example.label != label && $0.score >= otherLabelScoreFloor
+      })
+    {
+      selected[selected.count - 1] = other
+    }
+    return selected.map(\.example)
   }
   private struct ScoredCorrection {
     let example: CorrectionExample

@@ -1,0 +1,164 @@
+import SwiftData
+public import Foundation
+
+/// When each account's Inbox marks were last read for each kind of good signal.
+private struct GoodSignalCadence: Codable, Sendable {
+  var last: [String: Date] = [:]
+}
+
+extension MailSweeper {
+  private static let cadenceKey = "good-signals-v1"
+  /// Shortest time between reads of an account's orange flags.
+  public static let flagCheckInterval: TimeInterval = 3600
+  /// Shortest time between reads of an account's read mail.
+  public static let readCheckInterval: TimeInterval = 86_400
+  private static let flagLookbackSec = 15.0 * 86_400
+  private static let keptAfterSec = 14.0 * 86_400
+  private static let keptWindowSec = 86_400.0
+  private static let maximumFlagCandidates = 200
+
+  /**
+   Learns from how the user treats mail SpamWise left in the Inbox, once an account's cadence
+   allows: a cleared Review flag is a Good correction, and mail read and kept for 14 days becomes
+   a weak Good sample.
+
+   Each read costs one Mail handler call per account, and none for an account with nothing to
+   compare. A failure in one account never stops the others.
+   */
+  func observeGoodSignals(in accounts: [MailAccount]) async {
+    for account in accounts {
+      guard !Task.isCancelled, (try? await currentSettings().paused) == false else { return }
+      await observe(.flags, of: account) { try await clearedReviewFlags(in: account) }
+      await observe(.reads, of: account) { try await readAndKept(in: account) }
+    }
+  }
+
+  /// Runs `pass` when `signal` is due for `account`, stamping the attempt first so a failing pass doesn't repeat every sweep.
+  private func observe(
+    _ signal: Signal,
+    of account: MailAccount,
+    _ pass: () async throws -> Void
+  ) async {
+    let key = signal.rawValue + ":" + account.id, current = now()
+    let due = try? await store.update(Self.cadenceKey, default: GoodSignalCadence()) { cadence in
+      guard current.timeIntervalSince(cadence.last[key] ?? .distantPast) >= signal.interval else {
+        return false
+      }
+      cadence.last[key] = current
+      return true
+    }
+    guard due == true else { return }
+    try? await pass()
+  }
+
+  /// Records a Good correction for each Review flag SpamWise set that the user cleared while the message stayed in the Inbox.
+  private func clearedReviewFlags(in account: MailAccount) async throws {
+    let since = now().addingTimeInterval(-Self.flagLookbackSec)
+    let candidates = try await StateRepository.reviewFlagCandidates(
+      store,
+      accountID: account.id,
+      since: since,
+      limit: Self.maximumFlagCandidates
+    )
+    guard !candidates.isEmpty,
+      let states = try await source.inboxStates(
+        accountID: account.id,
+        receivedSince: since,
+        receivedBefore: nil
+      )
+    else { return }
+    let unflagged = Set(
+      states.filter { $0.flagIndex == InboxMessageState.noFlagIndex }.map(\.messageID)
+    )
+    for record in candidates {
+      try Task.checkCancellation()
+      guard let messageID = record.identity.messageID.map(GoodCandidate.normalized),
+        unflagged.contains(messageID),
+        try await source.recordsOrangeFlag(on: record.identity)
+      else { continue }
+      guard
+        (try? await pipeline.recordClearedReviewFlag(recordID: record.id, adapter: source)) != nil
+      else { continue }
+      await source.forgetOrangeFlag(on: record.identity)
+    }
+  }
+
+  /// Promotes candidates that are still in the Inbox, read, a day after their 14th, to weak Good samples.
+  private func readAndKept(in account: MailAccount) async throws {
+    let cutoff = now().addingTimeInterval(-Self.keptAfterSec)
+    let candidates = try await StateRepository.goodCandidates(store, accountID: account.id)
+      .filter { $0.date <= cutoff }
+    guard !candidates.isEmpty,
+      let states = try await source.inboxStates(
+        accountID: account.id,
+        receivedSince: cutoff.addingTimeInterval(-Self.keptWindowSec),
+        receivedBefore: cutoff
+      )
+    else { return }
+    let kept = Set(states.filter(\.isRead).map(\.messageID))
+    let promotions = Set(candidates.map(\.messageID)).intersection(kept)
+    guard !promotions.isEmpty else { return }
+    _ = try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
+      state.learning.promoteCandidates {
+        $0.accountID == account.id && promotions.contains($0.messageID)
+      }
+    }
+  }
+
+  private enum Signal: String {
+    case flags, reads
+
+    var interval: TimeInterval {
+      switch self {
+        case .flags: MailSweeper.flagCheckInterval
+        case .reads: MailSweeper.readCheckInterval
+      }
+    }
+  }
+}
+
+extension StateRepository {
+  /// The settled orange-flag Review decisions of `accountID` since `since` that are still uncorrected, newest first.
+  static func reviewFlagCandidates(
+    _ store: Store,
+    accountID: String,
+    since: Date,
+    limit: Int
+  ) async throws -> [DecisionRecord] {
+    try await transaction(store) { transaction in
+      let ids = try transaction.reviewDecisionIDs(accountID: accountID, since: since, limit: limit)
+      try transaction.load(StateSlices(records: .only(ids)))
+      return transaction.state.records.filter {
+        $0.decision.action == .orangeFlag && $0.outcome == .applied && $0.actionSettled
+          && $0.correctedLabel == nil && !$0.correctionUndone
+          && $0.identity.accountID == accountID
+      }.sorted { $0.date > $1.date }
+    }
+  }
+
+  /// The weak Good candidates of `accountID`.
+  static func goodCandidates(_ store: Store, accountID: String) async throws -> [GoodCandidate] {
+    try await load(store, StateSlices([.learning])).learning.candidates.filter {
+      $0.accountID == accountID
+    }
+  }
+}
+
+extension StateTransaction {
+  /// Identifiers of uncorrected Review decisions of `accountID` since `since`, newest first, without decoding them.
+  fileprivate func reviewDecisionIDs(accountID: String, since: Date, limit: Int) throws
+    -> Set<UUID>
+  {
+    let applied = ActionOutcome.applied.rawValue, review = MailLabel.review.rawValue
+    let account: String? = accountID
+    var descriptor = FetchDescriptor<RecordRow>(
+      predicate: #Predicate {
+        $0.accountID == account && $0.outcome == applied && $0.label == review
+          && $0.correctedLabel == nil && $0.date >= since
+      },
+      sortBy: [SortDescriptor(\.date, order: .reverse)]
+    )
+    descriptor.fetchLimit = limit
+    return Set(try context.fetch(descriptor).compactMap { UUID(uuidString: $0.key) })
+  }
+}

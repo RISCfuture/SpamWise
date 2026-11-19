@@ -10,6 +10,10 @@ private actor StubSweepSource: PositionalInboxSource {
   private var failures: [String: any Error] = [:]
   private let accountIDs: [String]
   private var missingFolders: Set<String> = []
+  private var states: [String: [InboxMessageState]] = [:]
+  private var orangeFlags: Set<String> = []
+  /// The account of each Inbox state read.
+  private(set) var stateReads: [String] = []
   private(set) var actions: [MailAction] = []
   private(set) var folderPageReads: [String: Int] = [:]
 
@@ -55,6 +59,20 @@ private actor StubSweepSource: PositionalInboxSource {
     inboxes[accountID, default: []].insert(envelope, at: 0)
   }
   func remove(_ folder: MailFolder) { missingFolders.insert(folder.id) }
+  func report(_ messageStates: [InboxMessageState], for accountID: String) {
+    states[accountID] = messageStates
+  }
+  func forgetOrangeFlags() { orangeFlags = [] }
+  func inboxStates(accountID: String, receivedSince _: Date, receivedBefore _: Date?)
+    -> [InboxMessageState]?
+  {
+    stateReads.append(accountID)
+    return states[accountID]
+  }
+  func recordsOrangeFlag(on identity: MessageIdentity) -> Bool {
+    orangeFlags.contains(identity.key)
+  }
+  func forgetOrangeFlag(on identity: MessageIdentity) { orangeFlags.remove(identity.key) }
   func place(_ envelopes: [MailEnvelope], in folder: MailFolder) {
     folderMessages[folder.id] = envelopes
   }
@@ -80,11 +98,16 @@ private actor StubSweepSource: PositionalInboxSource {
   {
     MailPage(messages: [], total: 0, visitedCount: 0)
   }
-  func lookup(_: MessageIdentity) throws -> MailEnvelope? { nil }
+  func lookup(_ identity: MessageIdentity) throws -> MailEnvelope? {
+    (inboxes.values.flatMap(\.self) + folderMessages.values.flatMap(\.self)).first {
+      $0.identity.key == identity.key
+    }
+  }
   func recentMessages(limit _: Int) throws -> [MailEnvelope] { [] }
   /// Records `action`; a move takes the message out of every folder.
   func perform(_ action: MailAction, for identity: MessageIdentity) throws -> ActionReceipt {
     actions.append(action)
+    if action == .orangeFlag { orangeFlags.insert(identity.key) }
     if [.moveToJunk, .moveToInbox].contains(action) {
       for folder in folderMessages.keys {
         folderMessages[folder]?.removeAll { $0.identity.key == identity.key }
@@ -92,6 +115,14 @@ private actor StubSweepSource: PositionalInboxSource {
     }
     return ActionReceipt(confirmed: true)
   }
+}
+
+/// A clock the test moves forward.
+private final class TestClock: Sendable {
+  private let current = Mutex(Date())
+  var now: Date { current.withLock { $0 } }
+
+  func advance(by seconds: TimeInterval) { current.withLock { $0.addTimeInterval(seconds) } }
 }
 
 /// Subjects in the order the classifier received them.
@@ -117,12 +148,14 @@ struct `Mail sweeper` {
   private func sweeper(
     _ source: StubSweepSource,
     category: MailCategory = .unknown,
+    clock: TestClock? = nil,
     labelling label: @escaping @Sendable (String) -> MailLabel
   ) -> MailSweeper {
     MailSweeper(
       source: source,
       store: store,
-      pipeline: pipeline(category: category, labelling: label)
+      pipeline: pipeline(category: category, labelling: label),
+      now: { clock?.now ?? .now }
     )
   }
 
@@ -423,6 +456,123 @@ struct `Mail sweeper` {
       try await StateRepository.load(store, StateSlices([.corrections])).corrections.first
     )
     #expect(example.isQuotable(inAccount: "account") && !example.isQuotable(inAccount: "other"))
+  }
+
+  /// Sweeps a live Inbox once so SpamWise flags message 1 for Review, then reports its flag cleared or not.
+  private func flaggedInbox(clock: TestClock) async throws -> (StubSweepSource, MailSweeper) {
+    let source = StubSweepSource([("account", [StubSweepSource.message("account", 1)])])
+    try await goLive("account")
+    let sweeper = sweeper(source, clock: clock) { _ in .review }
+    await source.report(
+      [InboxMessageState(messageID: "account-1@example.org", isRead: false, flagIndex: 1)],
+      for: "account"
+    )
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(await source.actions == [.orangeFlag])
+    return (source, sweeper)
+  }
+
+  private func clearedFlag(_ messageID: String = "account-1@example.org") -> InboxMessageState {
+    InboxMessageState(messageID: messageID, isRead: true, flagIndex: -1)
+  }
+
+  @Test
+  func `counts a cleared Review flag on mail still in the Inbox as Good without a rule`()
+    async throws
+  {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    await source.report([clearedFlag()], for: "account")
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    let correction = try #require(try await records().first { $0.path == .correction })
+    #expect(correction.decision.reason == .reviewFlagCleared)
+    #expect(correction.decision.label == .inbox && correction.outcome == .noAction)
+    let state = try await StateRepository.load(store)
+    #expect(state.rules.isEmpty)
+    #expect(state.corrections.map(\.label) == [.inbox])
+    #expect(state.reviewedLabels.map(\.label) == [.inbox])
+    #expect(await source.actions == [.orangeFlag])
+    #expect(await source.recordsOrangeFlag(on: correction.identity) == false)
+  }
+
+  @Test(arguments: [false, true])
+  func `ignores a flag on mail that left the Inbox or that SpamWise didn't set`(
+    leftInbox: Bool
+  ) async throws {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    if leftInbox {
+      await source.report([], for: "account")
+    } else {
+      await source.report([clearedFlag()], for: "account")
+      await source.forgetOrangeFlags()
+    }
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(try await records().allSatisfy { $0.path != .correction })
+  }
+
+  @Test
+  func `reads Inbox flags no more often than hourly, and not at all without candidates`()
+    async throws
+  {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    let initial = await source.stateReads.count
+    clock.advance(by: MailSweeper.flagCheckInterval / 2)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(await source.stateReads.count == initial)
+    clock.advance(by: MailSweeper.flagCheckInterval)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(await source.stateReads.count == initial + 1)
+    let idle = StubSweepSource([("quiet", [])])
+    await idle.report([], for: "quiet")
+    try await self.sweeper(idle, clock: clock) { _ in .inbox }.sweep(dryRun: false, limit: 20)
+    #expect(await idle.stateReads.isEmpty)
+  }
+
+  @Test(arguments: [
+    (isRead: true, inInbox: true, promoted: true), (false, true, false), (true, false, false)
+  ])
+  func `promotes a candidate to a weak Good sample once it was read and kept for 14 days`(
+    isRead: Bool,
+    inInbox: Bool,
+    promoted: Bool
+  ) async throws {
+    let clock = TestClock()
+    let envelope = StubSweepSource.message("account", 1)
+    let message = try MIMEParser().parse(envelope.raw)
+    let arrival = clock.now
+    try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
+      for index in 0..<8 {
+        let other = try MIMEParser().parse(StubSweepSource.message("account", 10 + index).raw)
+        state.learning.recordCorrection(
+          message: other,
+          evidence: .init(message: other),
+          label: index.isMultiple(of: 2) ? .junk : .inbox
+        )
+      }
+      state.learning.addCandidate(
+        message: message,
+        evidence: .init(message: message),
+        identity: envelope.identity,
+        date: arrival
+      )
+    }
+    let source = StubSweepSource([("account", [])])
+    await source.report(
+      inInbox
+        ? [InboxMessageState(messageID: "<account-1@example.org>", isRead: isRead, flagIndex: -1)]
+        : [],
+      for: "account"
+    )
+    clock.advance(by: 14 * 86_400 + 3600)
+    try await sweeper(source, clock: clock) { _ in .inbox }.sweep(dryRun: false, limit: 20)
+    let learning = try await StateRepository.load(store, StateSlices([.learning, .corrections]))
+    #expect(learning.learning.samples.contains { $0.provenance == .weakGood } == promoted)
+    #expect(learning.learning.candidates.isEmpty == promoted)
+    #expect(learning.corrections.isEmpty)
   }
 
   @Test

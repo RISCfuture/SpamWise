@@ -72,6 +72,29 @@ extension MailScripts {
             return my pageRows(candidates, firstIndex, pageLimit, true, false)
         end timeout
     end \(MailHandler.folderPage.rawValue)
+    on \(MailHandler.inboxStates.rawValue)(accountID, hasBefore, sinceDate, beforeDate)
+        with timeout of \(eventTimeoutSeconds) seconds
+            set targetBox to my roleBox("\(MailboxRole.inbox.rawValue)", accountID)
+            set candidates to my receivedBetween(targetBox, true, sinceDate, hasBefore, beforeDate)
+            set total to count of candidates
+            if total > \(maximumPageSize) then
+                set candidates to items 1 thru \(maximumPageSize) of candidates
+                set total to \(maximumPageSize)
+            end if
+            if total is 0 then return {}
+            tell application "Mail"
+                set messageIDs to message id of candidates
+                set readFlags to read status of candidates
+                set flagIndexes to flag index of candidates
+            end tell
+            set rows to {}
+            repeat with position from 1 to total
+                set end of rows to {item position of messageIDs, item position of readFlags, ¬
+                    item position of flagIndexes}
+            end repeat
+            return rows
+        end timeout
+    end \(MailHandler.inboxStates.rawValue)
     on \(MailHandler.folderCreate.rawValue)(accountID, parentName, leafNames)
         with timeout of \(creationTimeoutSeconds) seconds
             set targetAccount to my accountByID(accountID)

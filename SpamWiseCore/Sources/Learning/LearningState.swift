@@ -16,6 +16,33 @@ public enum LearningProvenance: String, Codable, Sendable {
   case explicitCorrection = "explicitCorrection"
   /// A prediction admitted by the independent learning gates.
   case highConfidencePrediction = "highConfidencePrediction"
+  /// Mail the user kept: replied to, or read and left in the Inbox, without being corrected.
+  case weakGood = "weakGood"
+
+  /// Whether the label is weak evidence that a user never confirmed explicitly.
+  var isWeak: Bool { self != .explicitCorrection }
+}
+
+/**
+ Mail that SpamWise kept in the Inbox and that may become a weak Good sample once the user
+ replies to it or reads it and leaves it there.
+ */
+public struct GoodCandidate: Codable, Sendable, Equatable, Identifiable {
+  /// The identity key of the message, which a later correction or placement discards by.
+  public let id: String
+  /// The account that received the message.
+  public let accountID: String?
+  /// The normalized RFC Message-ID that a reply's In-Reply-To names.
+  public let messageID: String
+  /// When the message was first seen.
+  public let date: Date
+  /// The weak Good sample the candidate becomes.
+  let sample: LearningSample
+
+  /// The form of a Message-ID that header values and Mail's own listings agree on.
+  public static func normalized(_ messageID: String) -> String {
+    messageID.trimmingCharacters(in: CharacterSet(charactersIn: "<> \t\r\n")).lowercased()
+  }
 }
 
 /// Bounded features and tokens for local learning without retaining complete message bodies.
@@ -89,6 +116,8 @@ public struct LearningState: Codable, Sendable, Equatable {
   private static let predictionConfidenceRange = 99...100
   private static let minimumReviewedSamplesPerClass = 20
   private static let samplesPerPrediction = 5
+  private static let candidateLimit = 1000
+  private static let candidateLifetimeSec = 30.0 * 86_400
   private static let reviewedSamplesPerPrediction = 4
   private static let contradictoryBayesMagnitude = 1.0
   private static let contradictoryLogisticMagnitude = 0.5
@@ -96,6 +125,8 @@ public struct LearningState: Codable, Sendable, Equatable {
   public private(set) var samples: [LearningSample] = []
   /// Explicit campaign examples and Inbox or Review suppressions.
   public private(set) var fingerprints: [CampaignFingerprint] = []
+  /// Kept mail that may become weak Good samples, newest first; at most 1,000, each for 30 days.
+  public private(set) var candidates: [GoodCandidate] = []
   /// Maximum retained examples, capped at 10,000.
   public let maximumSamples: Int
   /// Maximum retained campaign signatures, capped at 1,000.
@@ -126,8 +157,10 @@ public struct LearningState: Codable, Sendable, Equatable {
     samples = try values.decodeIfPresent([LearningSample].self, forKey: .samples) ?? []
     fingerprints =
       try values.decodeIfPresent([CampaignFingerprint].self, forKey: .fingerprints) ?? []
+    candidates = try values.decodeIfPresent([GoodCandidate].self, forKey: .candidates) ?? []
     samples.removeAll { !$0.isValid }
     fingerprints.removeAll { !$0.isValid }
+    candidates.removeAll { !$0.sample.isValid }
     enforceBounds()
   }
 
@@ -246,6 +279,7 @@ public struct LearningState: Codable, Sendable, Equatable {
   public mutating func forget(sampleID: String) {
     samples.removeAll { $0.id == sampleID }
     fingerprints.removeAll { $0.id == sampleID }
+    candidates.removeAll { $0.sample.id == sampleID }
   }
   /// Relabels retained features without requiring a body; campaign signatures are withdrawn.
   public mutating func relabel(sampleID: String, label: MailLabel, date: Date = .now) {
@@ -289,10 +323,96 @@ public struct LearningState: Codable, Sendable, Equatable {
     enforceBounds()
   }
 
+  /**
+   Remembers kept mail as a candidate for a weak Good sample, unless the same content already
+   has a sample or the message has no Message-ID to match a reply by.
+
+   Candidates older than 30 days are dropped first, and the oldest give way beyond 1,000.
+   */
+  public mutating func addCandidate(
+    message: ParsedMessage,
+    evidence: EvidenceBundle,
+    identity: MessageIdentity,
+    date: Date = .now
+  ) {
+    expireCandidates(now: date)
+    let sample = LearningSample.make(
+      message: message,
+      features: LearningFeatures(evidence),
+      label: .inbox,
+      provenance: .weakGood,
+      date: date
+    )
+    guard let messageID = identity.messageID.map(GoodCandidate.normalized), !messageID.isEmpty,
+      !samples.contains(where: { $0.id == sample.id })
+    else { return }
+    candidates.removeAll { $0.id == identity.key }
+    candidates.append(
+      GoodCandidate(
+        id: identity.key,
+        accountID: identity.accountID,
+        messageID: messageID,
+        date: date,
+        sample: sample
+      )
+    )
+    enforceBounds()
+  }
+
+  /// Drops the candidate of a message that was corrected or placed in a training folder, and any of the same content.
+  public mutating func discardCandidate(identityKey: String, sampleID: String? = nil) {
+    candidates.removeAll { $0.id == identityKey || ($0.sample.id == sampleID && sampleID != nil) }
+  }
+
+  /// Drops candidates that outlived their 30 days without being promoted.
+  public mutating func expireCandidates(now: Date = .now) {
+    candidates.removeAll { now.timeIntervalSince($0.date) > Self.candidateLifetimeSec }
+  }
+
+  /**
+   Turns the matching candidates into weak Good samples, as far as the cap on weak samples allows.
+
+   Weak samples are capped like admitted predictions, to a fifth of the sample limit and a
+   quarter of the explicit samples, so a candidate that doesn't fit stays until it expires.
+
+   - Parameter matches: Whether a candidate is the one to promote.
+   - Returns: How many candidates were promoted.
+   */
+  @discardableResult
+  public mutating func promoteCandidates(
+    where matches: (GoodCandidate) -> Bool,
+    date: Date = .now
+  ) -> Int {
+    var promoted = 0
+    let cap = min(
+      maximumSamples / Self.samplesPerPrediction,
+      trainingSamples.count / Self.reviewedSamplesPerPrediction
+    )
+    var weakCount = samples.count { $0.provenance.isWeak }
+    for candidate in candidates where matches(candidate) {
+      guard weakCount < cap else { break }
+      candidates.removeAll { $0.id == candidate.id }
+      guard !samples.contains(where: { $0.id == candidate.sample.id }) else { continue }
+      samples.append(
+        LearningSample(
+          id: candidate.sample.id,
+          date: date,
+          label: .inbox,
+          provenance: .weakGood,
+          tokens: candidate.sample.tokens,
+          features: candidate.sample.features
+        )
+      )
+      weakCount += 1; promoted += 1
+    }
+    enforceBounds()
+    return promoted
+  }
+
   /// Computes bounded statistical estimates only after minimum reviewed-data gates pass.
   public func estimate(message: ParsedMessage, evidence: EvidenceBundle) -> LearningEstimate {
     let reviewed = trainingSamples
-    let predictions = samples.filter { $0.provenance == .highConfidencePrediction }
+    let predictions = samples.filter(\.provenance.isWeak)
     return LearningEstimate(
       bayesLogOdds: StatisticalLearning.bayes(
         message: message,
@@ -330,10 +450,13 @@ public struct LearningState: Codable, Sendable, Equatable {
     var fingerprintIDs: Set<String> = []
     fingerprints = fingerprints.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
       .filter { fingerprintIDs.insert($0.id).inserted }.prefix(maximumFingerprints).map(\.self)
+    var candidateIDs: Set<String> = []
+    candidates = candidates.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
+      .filter { candidateIDs.insert($0.id).inserted }.prefix(Self.candidateLimit).map(\.self)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case samples, fingerprints, maximumSamples, maximumFingerprints
+    case samples, fingerprints, candidates, maximumSamples, maximumFingerprints
   }
 }
 

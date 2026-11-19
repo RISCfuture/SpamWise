@@ -699,3 +699,39 @@ func `refuses a training folder name that another mailbox or the Inbox or Junk a
   }
   #expect(await runner.requests.allSatisfy { $0.handler != .folderCreate })
 }
+
+@Test
+func `reads the read status and flag of Inbox messages in one handler call`() async throws {
+  let runner = StubAppleEvents([
+    .inboxStates: [
+      .list([
+        .list([.string("<Kept@example.org>"), .boolean(true), .integer(-1)]),
+        .list([.string("flagged@example.org"), .boolean(false), .integer(1)])
+      ])
+    ]
+  ])
+  let states = try await AppleMailAdapter(runner: runner).inboxStates(
+    accountID: "account-A",
+    receivedSince: Date(timeIntervalSince1970: 0),
+    receivedBefore: Date(timeIntervalSince1970: 100)
+  )
+  #expect(
+    states == [
+      InboxMessageState(messageID: "kept@example.org", isRead: true, flagIndex: -1),
+      InboxMessageState(messageID: "flagged@example.org", isRead: false, flagIndex: 1)
+    ]
+  )
+  #expect(await runner.requests.count == 1)
+}
+
+@Test
+func `rejects an Inbox state row that isn't a message ID, read status and flag`() async throws {
+  let runner = StubAppleEvents([.inboxStates: [.list([.list([.string("id"), .integer(1)])])]])
+  await #expect(throws: IntegrationError.scriptFailed) {
+    try await AppleMailAdapter(runner: runner).inboxStates(
+      accountID: "account-A",
+      receivedSince: .now,
+      receivedBefore: nil
+    )
+  }
+}

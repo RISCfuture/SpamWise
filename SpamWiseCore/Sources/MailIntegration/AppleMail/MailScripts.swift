@@ -24,6 +24,7 @@ enum MailHandler: String, CaseIterable {
   case folderList = "folderlist"
   case folderPage = "folderpage"
   case folderCreate = "foldercreate"
+  case inboxStates = "inboxstates"
   case destinationNames = "destinationnames"
   case findMessages = "findmessages"
   case applyAction = "applyaction"

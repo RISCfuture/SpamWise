@@ -31,6 +31,26 @@ struct `Correction retrieval` {
     #expect(CorrectionRetrieval.examples(for: message, from: [relevant], limit: 0).isEmpty)
   }
 
+  @Test(arguments: [(limit: 1, reserves: false), (limit: 2, reserves: true), (3, true)])
+  func `reserves a slot for a related example of the other label once the limit allows`(
+    limit: Int,
+    reserves: Bool
+  ) {
+    let junk = (1...3).map {
+      correction("observatory telescope shipment arrived \($0)", date: Double($0))
+    }
+    let good = correction("telescope lens cleaning", label: .inbox, date: 0)
+    let unrelated = correction("casino jackpot lottery", label: .inbox, date: 9)
+    let results = CorrectionRetrieval.examples(
+      for: message,
+      from: junk + [good, unrelated],
+      limit: limit
+    )
+    #expect(results.count == limit)
+    #expect(results.contains { $0.id == good.id } == reserves)
+    #expect(!results.contains { $0.id == unrelated.id })
+  }
+
   @Test
   func `retrieves the same examples whatever their stored order`() {
     #expect(
@@ -380,6 +400,51 @@ struct `Statistical training` {
   }
 
   @Test
+  func `balances the logistic fit across unequal classes, bias included`() throws {
+    var state = LearningState()
+    for index in 0..<120 {
+      let junk = index < 90
+      let message = try learningMessage("subject topic\(index) discussion", id: "\(index)")
+      var evidence = EvidenceBundle(message: message)
+      evidence.tldIsAbuseHeavy = index.isMultiple(of: 2)
+      state.recordCorrection(
+        message: message,
+        evidence: evidence,
+        label: junk ? .junk : .inbox,
+        date: Date(timeIntervalSince1970: Double(index))
+      )
+    }
+    let margin = try #require(
+      state.estimate(message: query, evidence: evidence(abuseHeavyTLD: false)).logisticMargin
+    )
+    #expect(abs(margin) < 0.2)
+  }
+
+  @Test
+  func `counts weak Good samples toward neither the minimums nor the explicit training`() throws {
+    var state = try trained()
+    let before = state.estimate(message: query, evidence: .init(message: query))
+    let identity = MessageIdentity(accountID: "account-A", messageID: "<weak>", contentHash: "h")
+    for index in 0..<60 {
+      let message = try learningMessage("weekly agenda notes \(index)", id: "weak-\(index)")
+      var identity = identity
+      identity.messageID = "<weak-\(index)>"
+      state.addCandidate(message: message, evidence: .init(message: message), identity: identity)
+    }
+    #expect(state.candidates.count == 60)
+    let promoted = state.promoteCandidates { _ in true }
+    #expect(promoted == state.trainingSamples.count / 4)
+    let after = state.estimate(message: query, evidence: .init(message: query))
+    #expect(after.trainingCount == before.trainingCount)
+    #expect(state.samples.filter { $0.provenance == .weakGood }.count == promoted)
+    var sparse = LearningState()
+    let only = try learningMessage("agenda", id: "only")
+    sparse.addCandidate(message: only, evidence: .init(message: only), identity: identity)
+    #expect(sparse.promoteCandidates { _ in true } == 0)
+    #expect(sparse.estimate(message: query, evidence: .init(message: query)).bayesLogOdds == nil)
+  }
+
+  @Test
   func `learns directional regularized weights from evidence`() throws {
     let state = try trained()
     let junk = state.estimate(message: query, evidence: evidence(abuseHeavyTLD: true))
@@ -446,6 +511,99 @@ struct `Statistical training` {
     #expect(record.decision.followsCategoryPreference != trains)
     let samples = try await StateRepository.load(store).learning.samples
     #expect(samples.contains { $0.provenance == .highConfidencePrediction } == trains)
+  }
+}
+
+@Suite
+struct `Weak Good candidates` {
+  private static let account = "account-A"
+  private static let name = "authentic-contact"
+  private let store: Store
+  private let message: ParsedMessage
+  private let identity: MessageIdentity
+
+  init() async throws {
+    store = try testStore()
+    message = try MIMEParser().parse(fixture(Self.name))
+    identity = MessageIdentity(
+      accountID: Self.account,
+      messageID: "<\(Self.name)@fixtures.example>",
+      contentHash: message.hash
+    )
+    var trained = LearningState()
+    try trainLearningState(&trained)
+    let learning = trained
+    try await StateRepository.update(store) {
+      $0.learning = learning
+      $0.settings.advancedOptions.bayes = true
+    }
+    try await AuthenticationTrust.save(["mx.example"], accountID: Self.account, store: store)
+  }
+
+  private func pipeline(_ label: MailLabel = .inbox, confidence: Int = 90) -> Pipeline {
+    Pipeline(
+      store: store,
+      classifier: MockClassifier(
+        verdict: .init(label: label, confidence: confidence, reason: "kept")
+      )
+    )
+  }
+
+  private func state() async throws -> AppState { try await StateRepository.load(store) }
+
+  @Test(arguments: [
+    ("authentic-contact", MailLabel.inbox, false, true), ("forged-contact", .inbox, false, false),
+    ("authentic-contact", .inbox, true, false), ("authentic-contact", .review, false, true),
+    ("authentic-contact", .junk, false, false)
+  ])
+  func `stores a candidate only for kept mail from an authenticated sender who isn't the user`(
+    name: String,
+    label: MailLabel,
+    isOwnAddress: Bool,
+    stored: Bool
+  ) async throws {
+    let message = try MIMEParser().parse(fixture(name))
+    var identity = identity
+    identity.messageID = "<\(name)@fixtures.example>"
+    identity.contentHash = message.hash
+    if isOwnAddress {
+      try await StateRepository.update(store) { $0.ownAddresses = [message.fromAddress] }
+    }
+    _ = await pipeline(label, confidence: label == .junk ? 99 : 90).process(
+      message,
+      identity: identity
+    )
+    #expect(try await state().learning.candidates.count == (stored ? 1 : 0))
+  }
+
+  @Test
+  func `promotes a candidate to a weak Good sample when the user replies to it`() async throws {
+    _ = await pipeline().process(message, identity: identity)
+    let reply = Data(
+      "From: me@example.org\r\nTo: colleague@example.net\r\nIn-Reply-To: <authentic-contact@fixtures.example>\r\nMessage-ID: <reply>\r\nSubject: Re: Notes\r\n\r\nThanks"
+        .utf8
+    )
+    try await HistoryRepository.ingest(
+      accountID: Self.account,
+      sent: [
+        MailEnvelope(
+          identity: .init(accountID: Self.account, messageID: "<reply>", contentHash: "r"),
+          raw: reply
+        )
+      ],
+      in: store
+    )
+    let learning = try await state().learning
+    #expect(learning.candidates.isEmpty)
+    #expect(learning.samples.filter { $0.provenance == .weakGood }.map(\.label) == [.inbox])
+  }
+
+  @Test
+  func `discards a candidate when its message is corrected`() async throws {
+    let record = await pipeline().process(message, identity: identity)
+    #expect(try await state().learning.candidates.count == 1)
+    _ = try await pipeline().correct(recordID: record.id, intent: .unwantedSender)
+    #expect(try await state().learning.candidates.isEmpty)
   }
 }
 

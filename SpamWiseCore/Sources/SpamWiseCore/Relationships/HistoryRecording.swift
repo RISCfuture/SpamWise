@@ -28,6 +28,12 @@ extension HistoryIndex {
     }
   }
 
+  /// The normalized Message-IDs a sent reply names in its In-Reply-To header.
+  public static func repliedMessageIDs(in headers: [String: [String]]) -> [String] {
+    (headers["in-reply-to"] ?? []).flatMap { $0.split(whereSeparator: \.isWhitespace) }
+      .map { GoodCandidate.normalized(String($0)) }.filter { !$0.isEmpty }
+  }
+
   /// The `received` key: the exact address at a shared mailbox provider, otherwise the domain.
   static func receivedKey(address: String, domain: String?) -> String {
     guard let domain, !SharedMailboxDomains.contains(domain) else { return address }
@@ -130,9 +136,17 @@ public enum HistoryRepository {
     trustedAuthServers: Set<String> = [],
     in store: Store
   ) async throws {
+    let replied = Set(
+      sent.compactMap { try? MIMEParser().headers($0.raw) }.flatMap(
+        HistoryIndex.repliedMessageIDs(in:)
+      )
+    )
     try await StateRepository.update(
       store,
-      loading: StateSlices([.historyImports], histories: .only([accountID]))
+      loading: StateSlices(
+        replied.isEmpty ? [.historyImports] : [.historyImports, .learning],
+        histories: .only([accountID])
+      )
     ) { state in
       state.histories[accountID, default: HistoryIndex()].ingest(
         sent: sent,
@@ -140,6 +154,10 @@ public enum HistoryRepository {
         eligible: eligible,
         trustedAuthServers: trustedAuthServers
       )
+      guard !replied.isEmpty else { return }
+      state.learning.promoteCandidates {
+        $0.accountID == accountID && replied.contains($0.messageID)
+      }
     }
   }
 }

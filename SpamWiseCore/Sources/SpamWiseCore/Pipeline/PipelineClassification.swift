@@ -169,7 +169,11 @@ extension Pipeline {
       threats: threats,
       contentRuleTally: screening.tally,
       trainsPrediction: trainsPrediction,
-      senderCategories: senderCategories
+      senderCategories: senderCategories,
+      mayBecomeWeakGood: path == .model && Self.collectsLearning(state.settings.advancedOptions)
+        && evidence.senderAuthentication == .alignedPass
+        && !state.ownAddresses.contains(message.fromAddress)
+        && !(threats?.findings.contains { $0.status == .detected } ?? false)
     )
   }
   /**
@@ -192,9 +196,12 @@ extension Pipeline {
     let trains =
       recordsStatistics && classification.trainsPrediction
       && !record.decision.followsCategoryPreference
+    let keeps =
+      recordsStatistics && classification.mayBecomeWeakGood
+      && [.inbox, .review].contains(record.decision.label)
     var parts: StateSlices.Parts = []
     if !tally.isEmpty { parts.insert(.contentRules) }
-    if trains { parts.insert(.learning) }
+    if trains || keeps { parts.insert(.learning) }
     try await StateRepository.update(
       store,
       loading: StateSlices(parts, records: .only([record.id]))
@@ -208,6 +215,13 @@ extension Pipeline {
           evidence: classification.evidence,
           verdict: classification.verdict,
           hasContradiction: Self.contradictsSignals(classification)
+        )
+      }
+      if keeps {
+        state.learning.addCandidate(
+          message: message,
+          evidence: classification.evidence,
+          identity: record.identity
         )
       }
     }
@@ -386,6 +400,9 @@ extension Pipeline {
     var trainsPrediction: Bool
     /// The kinds of mail the user junks from this sender.
     var senderCategories: Set<MailCategory>
+    /// Whether the model decided and nothing speaks against the message: an authenticated sender
+    /// who isn't the user, with no detected threat. Staying in Inbox then makes it a weak Good candidate.
+    var mayBecomeWeakGood: Bool
 
     /// The pending decision record that applies the current policy to this classification.
     func record(

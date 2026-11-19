@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import Synchronization
 
 /// Which accounts and folders an automatic sweep covers.
@@ -79,6 +79,7 @@ public actor MailSweeper {
   let pipeline: Pipeline
   let scope: MailSweepScope
   let describe: FailureDescription
+  let now: @Sendable () -> Date
   /// Coverage of the pass in progress.
   var coverage = SweepCoverage()
 
@@ -91,16 +92,19 @@ public actor MailSweeper {
      - pipeline: Classifies, persists and dispatches each message.
      - scope: The accounts and folders a sweep covers.
      - describe: Sanitizes failures for scan health.
+     - now: The current time, which sets the cadence of the passes that read Inbox marks.
    */
   public init(
     source: any MailSweepSource,
     store: Store,
     pipeline: Pipeline,
     scope: MailSweepScope = .configured,
-    describe: @escaping FailureDescription = MailSweeper.describe
+    describe: @escaping FailureDescription = MailSweeper.describe,
+    now: @escaping @Sendable () -> Date = { .now }
   ) {
     self.source = source; self.store = store; self.pipeline = pipeline; self.scope = scope
     self.describe = describe
+    self.now = now
   }
 
   /// The error's localized description, reason and recovery suggestion, which carry no secrets.
@@ -153,6 +157,7 @@ public actor MailSweeper {
         summary.failures += 1
       }
     }
+    await observeGoodSignals(in: accounts)
     guard scope.includesFolders else { return summary }
     summary.failures += try await sweepFolders(dryRun: dryRun, limit: limit, onEvent: onEvent)
     summary.failures += try await sweepTrainingFolders(

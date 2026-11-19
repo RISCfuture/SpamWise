@@ -86,6 +86,8 @@ public enum MailRequest: Sendable, Equatable {
   )
   /// Lists bounded account-scoped mailbox paths.
   case folders
+  /// Reads the message ID, read status and flag of the Inbox messages received in a window.
+  case inboxStates(accountID: String, since: Date, before: Date?)
   /// Creates mailboxes named `parentName/leaf` in one account, which must be the only account addressed.
   case createFolders(accountID: String, parent: String, leaves: [String])
   /// Reads a page of one exact mailbox path, optionally limited by received date.

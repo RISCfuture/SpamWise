@@ -18,6 +18,8 @@ public enum DecisionReason: Codable, Sendable, Equatable {
   case senderCategoryRule(MailCategory)
   /// The user corrected the decision at the given rule scope, with the intent they gave, if any.
   case userCorrection(scope: RuleScope, intent: CorrectionIntent?)
+  /// The user cleared the orange Review flag SpamWise set and left the message in the Inbox.
+  case reviewFlagCleared
   /// The user selected the message in Mail for correction without classifying it.
   case selectedForCorrection
   /// A synthetic message verified the provider connection.
@@ -61,6 +63,11 @@ extension DecisionReason {
       case .senderCategoryRule(let category):
         String(localized: "You junk \(category.localizedName) from this sender", bundle: .module)
       case let .userCorrection(scope, intent): Self.correctionDescription(scope, intent)
+      case .reviewFlagCleared:
+        String(
+          localized: "You cleared the Review flag, so SpamWise counted it as good",
+          bundle: .module
+        )
       case .selectedForCorrection:
         String(localized: "Selected in Mail for correction", bundle: .module)
       case .connectionVerified: String(localized: "Claude connection verified", bundle: .module)
@@ -108,6 +115,7 @@ extension DecisionReason {
       case .userCorrection(let scope, nil): "User correction (\(scope.rawValue))"
       case let .userCorrection(scope, intent?):
         "User correction (\(scope.rawValue), \(intent.rawValue))"
+      case .reviewFlagCleared: "User cleared the Review flag"
       case .selectedForCorrection: "Explicitly selected for correction"
       case .connectionVerified: "Claude connection verified"
       case .paused: "Filtering paused"

@@ -62,12 +62,13 @@ enum StatisticalLearning {
     let context = training.allSatisfy(\.features.hasAccountContext)
     let query = LearningFeatures(evidence).vector(accountContext: context)
     let vectors = training.map { $0.features.vector(accountContext: context) }
+    let classWeights = balancedWeights(training)
     var weights = Array(repeating: 0.0, count: query.count)
     for _ in 0..<iterations {
       var gradient = Array(repeating: 0.0, count: query.count)
       for (sample, vector) in zip(training, vectors) {
         let prediction = 1 / (1 + exp(-dot(weights, vector)))
-        let error = prediction - (sample.label == .junk ? 1 : 0)
+        let error = (prediction - (sample.label == .junk ? 1 : 0)) * classWeights[sample.label]!
         for index in weights.indices { gradient[index] += error * vector[index] }
       }
       for index in weights.indices {
@@ -76,6 +77,17 @@ enum StatisticalLearning {
       }
     }
     return dot(weights, query)
+  }
+
+  /**
+   Each class's share of the fit, inversely proportional to its frequency, so that both classes
+   count equally, the bias term included. The weights average one over the samples.
+   */
+  static func balancedWeights(_ samples: [LearningSample]) -> [MailLabel: Double] {
+    let junk = Double(samples.count { $0.label == .junk })
+    let good = Double(samples.count) - junk
+    let total = Double(samples.count)
+    return [.junk: total / (2 * max(junk, 1)), .inbox: total / (2 * max(good, 1)), .review: 1]
   }
 
   private static func dot(_ lhs: [Double], _ rhs: [Double]) -> Double {

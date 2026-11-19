@@ -417,6 +417,22 @@
         }
       }
     },
+    "You cleared the Review flag, so SpamWise counted it as good": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitaste la marca de revisión, así que SpamWise lo contó como bueno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez retiré le drapeau de vérification ; SpamWise l’a donc compté comme souhaité"
+          }
+        }
+      }
+    },
     "You junk %@ from this sender": {
       "localizations": {
         "es": {
