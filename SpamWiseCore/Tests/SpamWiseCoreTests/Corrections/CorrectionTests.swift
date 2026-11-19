@@ -103,7 +103,7 @@ struct `Correction of a message whose classification failed` {
   }
 
   @Test
-  func `records an Unwanted Marketing correction with an excerpt but no sender rule, content or learning`()
+  func `records Unwanted Marketing with an excerpt but no sender rule or learning`()
     async throws
   {
     await adapter.retain(try envelope())
