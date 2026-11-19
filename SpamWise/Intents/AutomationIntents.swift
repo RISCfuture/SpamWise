@@ -5,14 +5,24 @@ import SpamWiseCore
 import MailIntegration
 
 nonisolated enum AutomationLabel: String, AppEnum {
-  case good = "inbox", junk = "spam", review = "needs-review"
+  case good = "inbox"
+  case spam = "spam"
+  case unwantedSender = "unwanted-sender"
+  case unwantedMarketing = "unwanted-marketing"
+  case phishing = "phishing"
 
-  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Mail label"
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Correction"
   static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-    .good: "Good", .junk: "Junk", .review: "Review"
+    .good: "Good", .spam: "Spam", .unwantedSender: "Unwanted Sender",
+    .unwantedMarketing: "Unwanted Marketing", .phishing: "Phishing"
   ]
-  var label: MailLabel {
-    switch self { case .good: .inbox;  case .junk: .junk;  case .review: .review
+  var intent: CorrectionIntent {
+    switch self {
+      case .good: .good
+      case .spam: .spam
+      case .unwantedSender: .unwantedSender
+      case .unwantedMarketing: .unwantedMarketing
+      case .phishing: .phishing
     }
   }
 }
@@ -56,7 +66,7 @@ struct CorrectSelectedMailIntent: AppIntent, CancellableIntent {
   static var parameterSummary: some ParameterSummary {
     Summary("Correct selected Mail as \(\.$label)")
   }
-  @Parameter(title: "Label")
+  @Parameter(title: "Correction")
   var label: AutomationLabel
   @Parameter(
     title: "Request UUID",
@@ -68,11 +78,11 @@ struct CorrectSelectedMailIntent: AppIntent, CancellableIntent {
 
   func perform() async throws -> some IntentResult & ReturnsValue<String> {
     let id = try AutomationRequestID.resolve(requestID)
-    let operation = AutomationOperation.correct(label.label)
+    let operation = AutomationOperation.correct(label.intent)
     let model = model
     let task = Task {
       try await AutomationContext.execute(operation, id: id, model: model) { sender in
-        try await confirmBlocking(sender)
+        try await confirmUnverified(sender, for: label.intent)
       }
     }
     let result = try await withIntentCancellationHandler {
@@ -83,17 +93,19 @@ struct CorrectSelectedMailIntent: AppIntent, CancellableIntent {
     return .result(value: result)
   }
 
-  /// Asks, as the app's Junk corrections do, before blocking a sender SpamWise couldn’t verify.
-  private func confirmBlocking(_ sender: String) async throws {
+  /// Asks, as the app's corrections do, before acting on a sender SpamWise couldn’t verify.
+  private func confirmUnverified(_ sender: String, for intent: CorrectionIntent) async throws {
+    let blocks = intent == .unwantedSender
+    let accept: LocalizedStringResource = blocks ? "Block Sender Anyway" : "Continue"
     try await requestConfirmation(
       actionName: .custom(
-        acceptLabel: "Block Sender Anyway",
+        acceptLabel: accept,
         acceptAlternatives: [],
         denyLabel: "Cancel",
         denyAlternatives: [],
-        destructive: true
+        destructive: blocks
       ),
-      dialog: "\(UnverifiedSenderPrompt.message(sender: sender))"
+      dialog: "\(UnverifiedSenderPrompt.message(sender: sender, intent: intent))"
     )
   }
 }
@@ -183,7 +195,7 @@ nonisolated private enum AutomationContext {
   /**
    Runs `operation` on Mail's selected message as request `id`.
 
-   A Junk correction of a sender SpamWise couldn’t verify first waits for `confirmSender`. An
+   An Unwanted Sender or Unwanted Marketing correction of a sender SpamWise couldn’t verify first waits for `confirmSender`. An
    error it throws passes through unchanged, and nothing is saved.
    */
   static func execute(
@@ -200,8 +212,8 @@ nonisolated private enum AutomationContext {
       }
       return (pipeline, adapter, try await selectedMessage(from: adapter, store: store))
     }
-    if case .correct(let label) = operation, let confirmSender,
-      await pipeline.correctionWarning(envelope: selected, label: label) == .unauthenticatedSender
+    if case .correct(let intent) = operation, let confirmSender,
+      await pipeline.correctionWarning(envelope: selected, intent: intent) == .unauthenticatedSender
     {
       try await confirmSender(sender(of: selected))
     }

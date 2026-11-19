@@ -176,6 +176,10 @@ private struct StatisticsCounts: View {
     LabeledContent("Mail actions that failed", value: statistics.actionFailures.formatted())
     LabeledContent("Decisions you reviewed", value: statistics.reviewedDecisions.formatted())
     ReviewedDisagreementsView(statistics: statistics)
+    LabeledContent("Sender preferences you set", value: statistics.preferenceChanges.formatted())
+      .help(
+        "Marking a message as Unwanted Sender or Unwanted Marketing says what you want from a sender, so it doesn’t count as a change to a decision."
+      )
     LabeledContent(
       "Estimated cost",
       value: EstimatedCost.formatted(statistics.estimatedCostUSD)

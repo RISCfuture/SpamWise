@@ -122,7 +122,7 @@ final class JunkReviewModel {
     restoring.run { [self] in
       let record = try await services.requirePipeline().correct(
         envelope: envelope,
-        label: .inbox,
+        intent: .good,
         adapter: services.appleMail
       )
       if record.outcome == .applied, let index = rows.firstIndex(where: { $0.id == row.id }) {

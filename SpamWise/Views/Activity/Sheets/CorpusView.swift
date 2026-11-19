@@ -180,7 +180,8 @@ private struct CorpusTable: View {
         Text($0.message?.displaySubject ?? String(localized: "Text not kept"))
       }
       TableColumn("Label") {
-        Text($0.label.reviewedTitle).accessibilityIdentifier("corpus.label.\($0.id)")
+        Text($0.intent?.localizedTitle ?? $0.label.reviewedTitle)
+          .accessibilityIdentifier("corpus.label.\($0.id)")
       }
       TableColumn("Source") {
         Text($0.origin == .reviewedImport ? "Imported" : "Your correction")

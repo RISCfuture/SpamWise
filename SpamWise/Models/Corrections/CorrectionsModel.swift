@@ -6,9 +6,9 @@ import MailIntegration
 /**
  Corrections of recorded decisions and of the messages selected in Mail.
 
- A Junk correction for a sender whose address couldn’t be verified waits for the user to confirm
- it, because the Block rule it saves could also catch the real sender. After a correction, a
- sender rule that still decides the sender’s mail is offered for removal.
+ An Unwanted Sender or Unwanted Marketing correction for a sender whose address couldn’t be
+ verified waits for the user to confirm it, because it could also catch the real sender. After a
+ correction, a sender rule that still decides the sender’s mail is offered for removal.
  */
 @MainActor
 @Observable
@@ -68,10 +68,11 @@ final class CorrectionsModel {
     return [undone, undo.retainedDescription].compactMap(\.self).joined(separator: " ")
   }
 
-  private static func unverifiedRequiresConfirmation(_ record: DecisionRecord, _ label: MailLabel)
-    -> Bool
-  {
-    record.correctionWarning(for: label) == .unauthenticatedSender
+  private static func unverifiedRequiresConfirmation(
+    _ record: DecisionRecord,
+    _ intent: CorrectionIntent
+  ) -> Bool {
+    record.correctionWarning(for: intent) == .unauthenticatedSender
   }
 }
 
@@ -109,14 +110,14 @@ extension CorrectionsModel {
   /**
    Corrects `record`; the correction is saved even if Mail fails.
 
-   A Junk correction of an unverified sender waits in ``pendingDecision`` until
-   ``confirmPendingDecision()``.
+   An Unwanted Sender or Unwanted Marketing correction of an unverified sender waits in
+   ``pendingDecision`` until ``confirmPendingDecision()``.
    */
-  func correct(_ record: DecisionRecord, label: MailLabel, scope: RuleScope = .address) {
-    if Self.unverifiedRequiresConfirmation(record, label) {
-      pendingDecision = PendingCorrection(record: record, label: label, scope: scope)
+  func correct(_ record: DecisionRecord, intent: CorrectionIntent, scope: RuleScope = .address) {
+    if Self.unverifiedRequiresConfirmation(record, intent) {
+      pendingDecision = PendingCorrection(record: record, intent: intent, scope: scope)
     } else {
-      perform(PendingCorrection(record: record, label: label, scope: scope))
+      perform(PendingCorrection(record: record, intent: intent, scope: scope))
     }
   }
 
@@ -127,12 +128,14 @@ extension CorrectionsModel {
     perform(pendingDecision)
   }
 
-  /// Saves the waiting Junk correction as a scam: the message moves to Junk and no sender rule is
-  /// saved, because a scam's From address is likely forged.
-  func confirmPendingDecisionAsScam() {
+  /// Saves the waiting correction as Phishing: the message moves to Junk and no sender rule is
+  /// saved, because the From address is likely forged.
+  func confirmPendingDecisionAsPhishing() {
     guard let pendingDecision else { return }
     self.pendingDecision = nil
-    perform(pendingDecision, savesRule: false, category: .scam)
+    perform(
+      PendingCorrection(record: pendingDecision.record, intent: .phishing, scope: .address)
+    )
   }
 
   /// Drops the correction waiting for confirmation; nothing is saved.
@@ -173,11 +176,7 @@ extension CorrectionsModel {
   /// Keeps the rule that overrides the latest correction.
   func keepConflictingRule() { conflict = nil }
 
-  private func perform(
-    _ correction: PendingCorrection,
-    savesRule: Bool = true,
-    category: MailCategory? = nil
-  ) {
+  private func perform(_ correction: PendingCorrection) {
     conflict = nil
     categoryFollowUp = nil
     decision.run { [self] in
@@ -192,22 +191,18 @@ extension CorrectionsModel {
       }
       let result = try await pipeline.correct(
         recordID: record.id,
-        label: correction.label,
+        intent: correction.intent,
         scope: correction.scope,
-        adapter: adapter,
-        savesRule: savesRule,
-        category: category
+        adapter: adapter
       )
       if let rule = try? await pipeline.overridingRule(for: result) {
         conflict = RuleConflict(recordID: record.id, rule: rule)
       }
-      if category == nil {
-        categoryFollowUp = CategoryFollowUp(
-          correcting: record,
-          to: correction.label,
-          current: settings.settings.categoryPreferences
-        )
-      }
+      categoryFollowUp = CategoryFollowUp(
+        correcting: record,
+        to: correction.intent,
+        current: settings.settings.categoryPreferences
+      )
       decisionOutcome = result.outcome
       let failures = [result.actionError, adapterFailure].compactMap(\.self)
       return Self.savedStatus(result, failures: failures)
@@ -236,7 +231,7 @@ extension CorrectionsModel {
    */
   @discardableResult
   func correctSelection(
-    _ label: MailLabel,
+    _ intent: CorrectionIntent,
     scope: RuleScope = .address,
     confirm: @escaping @MainActor () -> Void
   ) -> Bool {
@@ -245,7 +240,7 @@ extension CorrectionsModel {
     selectionSummary = nil
     selection.run { [self] in
       let pipeline = try services.requirePipeline()
-      let batch = try await selectedBatch(label: label, scope: scope, pipeline: pipeline)
+      let batch = try await selectedBatch(intent: intent, scope: scope, pipeline: pipeline)
       guard batch.unverifiedIDs.isEmpty else {
         pendingSelection = batch
         confirm()
@@ -285,21 +280,21 @@ extension CorrectionsModel {
     removeRule(rule)
   }
 
-  private func selectedBatch(label: MailLabel, scope: RuleScope, pipeline: Pipeline)
+  private func selectedBatch(intent: CorrectionIntent, scope: RuleScope, pipeline: Pipeline)
     async throws -> SelectionBatch
   {
     let selected = try await services.appleMail.selectedMessages()
     let messages = await ReviewMessage.load(selected.messages)
     var unverified: Set<String> = []
     for message in messages where message.isReadable {
-      if await pipeline.correctionWarning(envelope: message.envelope, label: label)
+      if await pipeline.correctionWarning(envelope: message.envelope, intent: intent)
         == .unauthenticatedSender
       {
         unverified.insert(message.id)
       }
     }
     return SelectionBatch(
-      label: label,
+      intent: intent,
       scope: scope,
       messages: messages,
       unverifiedIDs: unverified,
@@ -366,7 +361,7 @@ extension CorrectionsModel {
     do {
       let record = try await pipeline.correct(
         envelope: message.envelope,
-        label: batch.label,
+        intent: batch.intent,
         scope: batch.scope,
         adapter: adapter,
         batch: batch.corrections
@@ -399,11 +394,11 @@ extension CorrectionsModel {
 /// A decision correction the user asked for, before it is saved.
 struct PendingCorrection: Equatable {
   let record: DecisionRecord
-  let label: MailLabel
+  let intent: CorrectionIntent
   let scope: RuleScope
 
   static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.record.id == rhs.record.id && lhs.label == rhs.label && lhs.scope == rhs.scope
+    lhs.record.id == rhs.record.id && lhs.intent == rhs.intent && lhs.scope == rhs.scope
   }
 }
 
@@ -414,13 +409,19 @@ struct CategoryFollowUp: Equatable {
   let category: MailCategory
   let preference: GraymailPreference
 
-  /// The follow-up for correcting `record` to `label`, or nil when its category already has that preference.
-  init?(correcting record: DecisionRecord, to label: MailLabel, current: CategoryPreferences) {
-    guard let category = record.verdict?.category, let preference = current[category],
-      preference != GraymailPreference(correctedTo: label)
+  /// The follow-up for correcting `record` to Good or Unwanted Marketing, or nil for another
+  /// intent or when its category already has that preference.
+  init?(
+    correcting record: DecisionRecord,
+    to intent: CorrectionIntent,
+    current: CategoryPreferences
+  ) {
+    guard [.good, .unwantedMarketing].contains(intent), let category = record.verdict?.category,
+      let preference = current[category],
+      preference != GraymailPreference(correctedTo: intent.label)
     else { return nil }
     recordID = record.id; self.category = category
-    self.preference = GraymailPreference(correctedTo: label)
+    self.preference = GraymailPreference(correctedTo: intent.label)
   }
 }
 

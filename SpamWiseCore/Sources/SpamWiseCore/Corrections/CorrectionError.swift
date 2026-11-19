@@ -7,8 +7,6 @@ public protocol CorrectionFailure: Error {}
 public enum CorrectionError: CorrectionFailure, Sendable, Equatable, LocalizedError {
   /// The Activity record being corrected is no longer retained.
   case recordNotFound
-  /// Review corrections apply only to one sender address.
-  case reviewRequiresAddressScope
   /// The intent applies to the sender's address only, not its domain.
   case domainScopeUnsupported
   /// The record has no single readable sender address to write a rule for.
@@ -24,11 +22,6 @@ public enum CorrectionError: CorrectionFailure, Sendable, Equatable, LocalizedEr
     switch self {
       case .recordNotFound:
         String(localized: "The message’s Activity record is no longer available.", bundle: .module)
-      case .reviewRequiresAddressScope:
-        String(
-          localized: "Review corrections apply only to the sender’s address, not its domain.",
-          bundle: .module
-        )
       case .domainScopeUnsupported:
         String(
           localized:

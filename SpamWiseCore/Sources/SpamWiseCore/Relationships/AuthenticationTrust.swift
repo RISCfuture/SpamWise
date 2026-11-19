@@ -233,22 +233,12 @@ public enum CorrectionWarning: Sendable, Equatable {
     intent.isSenderPreference && evidence?.senderAuthentication != .alignedPass
       ? .unauthenticatedSender : nil
   }
-
-  /// The warning for correcting a message with `evidence` to `label`, where Junk is an Unwanted Sender; nil when none applies.
-  public static func check(label: MailLabel, evidence: EvidenceBundle?) -> Self? {
-    CorrectionIntent(legacy: label).flatMap { check(intent: $0, evidence: evidence) }
-  }
 }
 
 extension DecisionRecord {
   /// The warning to show before correcting this record to `intent`; nil when none applies.
   public func correctionWarning(for intent: CorrectionIntent) -> CorrectionWarning? {
     .check(intent: intent, evidence: evidence)
-  }
-
-  /// The warning to show before correcting this record to `label`; nil when none applies.
-  public func correctionWarning(for label: MailLabel) -> CorrectionWarning? {
-    .check(label: label, evidence: evidence)
   }
 }
 
@@ -276,13 +266,5 @@ extension Pipeline {
     } catch {
       return .check(intent: intent, evidence: nil)
     }
-  }
-
-  /// The warning to show before correcting a selected message to `label`; nil when none applies.
-  public func correctionWarning(envelope: MailEnvelope, label: MailLabel) async
-    -> CorrectionWarning?
-  {
-    guard let intent = CorrectionIntent(legacy: label) else { return nil }
-    return await correctionWarning(envelope: envelope, intent: intent)
   }
 }

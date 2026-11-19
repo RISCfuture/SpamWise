@@ -22,11 +22,6 @@ struct `Correction of a message whose classification failed` {
   private func state() async throws -> AppState { try await StateRepository.load(store) }
 
   @discardableResult
-  private func correct(_ label: MailLabel) async throws -> DecisionRecord {
-    try await pipeline.correct(recordID: failed.id, label: label, adapter: adapter)
-  }
-
-  @discardableResult
   private func correct(_ intent: CorrectionIntent) async throws -> DecisionRecord {
     try await pipeline.correct(recordID: failed.id, intent: intent, adapter: adapter)
   }
@@ -41,7 +36,7 @@ struct `Correction of a message whose classification failed` {
       checks.increment()
       if checks.value == 1 { try? await interruption() }
     }
-    return try await correct(.junk)
+    return try await correct(.unwantedSender)
   }
 
   private func edit(_ body: @escaping @Sendable (inout AdvancedSettings) -> Void) async throws {
@@ -75,7 +70,7 @@ struct `Correction of a message whose classification failed` {
       if editsPolicy {
         try await StateRepository.editSettings(store) { $0.strength = .aggressive }
       } else {
-        _ = try await pipeline.correct(envelope: other, label: .inbox, adapter: adapter)
+        _ = try await pipeline.correct(envelope: other, intent: .good, adapter: adapter)
       }
     }
     #expect(correction.outcome == .dryRun)
@@ -88,7 +83,7 @@ struct `Correction of a message whose classification failed` {
   func `lets a newer correction of the same message replace an older one`() async throws {
     let pipeline = pipeline, adapter = adapter, failed = failed
     let older = try await correctJunk {
-      _ = try await pipeline.correct(recordID: failed.id, label: .inbox, adapter: adapter)
+      _ = try await pipeline.correct(recordID: failed.id, intent: .good, adapter: adapter)
     }
     #expect(older.outcome == .superseded)
     let newer = try #require(
@@ -99,7 +94,7 @@ struct `Correction of a message whose classification failed` {
 
   @Test
   func `discards pending retries and saves an account-scoped address rule`() async throws {
-    try await correct(.inbox)
+    try await correct(.good)
     let corrected = try await state()
     #expect(corrected.retries.isEmpty)
     #expect(corrected.rules.map(\.scope) == [.address])
@@ -108,24 +103,24 @@ struct `Correction of a message whose classification failed` {
   }
 
   @Test
-  func `records a Review correction with an excerpt but no rule, content or learning`()
+  func `records an Unwanted Marketing correction with an excerpt but no sender rule, content or learning`()
     async throws
   {
     await adapter.retain(try envelope())
-    let review = try await correct(.review)
+    let marketing = try await correct(.unwantedMarketing)
     let reviewed = try await state()
-    #expect(review.decision.action == .orangeFlag)
+    #expect(marketing.decision.action == .moveToJunk)
     #expect(reviewed.rules.isEmpty)
-    #expect(reviewed.reviewedLabels.map(\.label) == [.review])
+    #expect(reviewed.reviewedLabels.map(\.label) == [.junk])
     #expect(reviewed.reviewedLabels.allSatisfy { $0.message == nil })
-    #expect(reviewed.corrections.last?.label == .review)
+    #expect(reviewed.corrections.last?.label == .junk)
     #expect(reviewed.corrections.last?.excerpt.isEmpty == false)
     #expect(reviewed.learning == LearningState())
   }
 
   @Test
   func `relabels the linked correction examples`() async throws {
-    try await correct(.review)
+    try await correct(.unwantedMarketing)
     try await CorpusManagement.relabel(id: reviewedLabelID(), label: .inbox, store: store)
     let corrections = try await state().corrections
     #expect(!corrections.isEmpty && corrections.allSatisfy { $0.label == .inbox })
@@ -133,7 +128,7 @@ struct `Correction of a message whose classification failed` {
 
   @Test
   func `forgets the linked correction examples without reading mail`() async throws {
-    try await correct(.review)
+    try await correct(.unwantedMarketing)
     let lookups = await adapter.lookups
     try await CorpusManagement.forget(id: reviewedLabelID(), store: store)
     #expect(try await state().corrections.isEmpty)
@@ -144,7 +139,7 @@ struct `Correction of a message whose classification failed` {
   func `retains reviewed content without learning when retention is enabled`() async throws {
     await adapter.retain(try envelope())
     try await edit { $0.retainReviewedContent = true }
-    try await correct(.inbox)
+    try await correct(.good)
     let retained = try await state()
     #expect(await adapter.lookups == 1)
     #expect(retained.reviewedLabels.first?.message != nil)
@@ -167,7 +162,7 @@ struct `Correction of a message whose classification failed` {
   @Test
   func `undoes the latest correction's rules, learning and examples`() async throws {
     await adapter.retain(try envelope())
-    try await correct(.inbox)
+    try await correct(.good)
     let before = try await state()
     try await edit { $0.bayes = true }
     try await correct(.spam)
@@ -184,7 +179,7 @@ struct `Correction of a message whose classification failed` {
 
   @Test
   func `refuses undo after a later settings change`() async throws {
-    try await correct(.junk)
+    try await correct(.unwantedSender)
     let corrected = try await state()
     #expect(try #require(corrected.correctionUndo).isAvailable(in: corrected))
     try await StateRepository.editSettings(store) { $0.strength = .conservative }
@@ -199,7 +194,7 @@ struct `Correction of a message whose classification failed` {
     try await edit { $0.bayes = true }
     try await correct(.spam)
     try await edit { $0.bayes = false }
-    try await correct(.inbox)
+    try await correct(.good)
     let before = try await state()
     #expect(!before.learning.samples.isEmpty)
     try await CorpusManagement.forget(id: reviewedLabelID(), store: store)
@@ -240,18 +235,22 @@ struct `Correction of selected mail` {
 
   @Test
   func `saves no record of a selected message whose correction fails`() async throws {
-    await #expect(throws: CorrectionError.reviewRequiresAddressScope) {
-      try await pipeline.correct(envelope: selected, label: .review, scope: .domain)
+    await #expect(throws: CorrectionError.domainScopeUnsupported) {
+      try await pipeline.correct(envelope: selected, intent: .spam, scope: .domain)
     }
     await #expect(throws: TrainingFolderError.planInactive) {
-      try await pipeline.correct(envelope: selected, label: .junk, trainingPlanID: "missing")
+      try await pipeline.correct(
+        envelope: selected,
+        intent: .unwantedSender,
+        trainingPlanID: "missing"
+      )
     }
     #expect(try await StateRepository.load(store).records.isEmpty)
   }
 
   @Test
   func `corrects in dry run and decides later deliveries by the new rule`() async throws {
-    let correction = try await pipeline.correct(envelope: selected, label: .inbox, adapter: adapter)
+    let correction = try await pipeline.correct(envelope: selected, intent: .good, adapter: adapter)
     #expect(correction.correctedLabel == .inbox)
     #expect(correction.outcome == .dryRun)
     #expect(await adapter.actions.isEmpty)
@@ -263,13 +262,17 @@ struct `Correction of selected mail` {
   @Test
   func `undoes a batch together, except corrections saved before another change`() async throws {
     let batch = CorrectionBatch()
-    let retained = try await pipeline.correct(envelope: selected, label: .junk, batch: batch)
+    let retained = try await pipeline.correct(
+      envelope: selected,
+      intent: .unwantedSender,
+      batch: batch
+    )
     try await StateRepository.editSettings(store) { $0.strength = .conservative }
     let before = try await StateRepository.load(store)
     var undone: [DecisionRecord] = []
     for name in ["filler-spam", "stranger-cart"] {
       undone.append(
-        try await pipeline.correct(envelope: envelope(name), label: .junk, batch: batch)
+        try await pipeline.correct(envelope: envelope(name), intent: .unwantedSender, batch: batch)
       )
     }
     let undo = try await CorrectionUndo.apply(store: store)

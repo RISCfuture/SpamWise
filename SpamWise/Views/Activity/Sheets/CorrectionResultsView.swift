@@ -68,18 +68,23 @@ private struct CorrectionResultsToolbar: ToolbarContent {
   }
 }
 
-/// Asks whether to block the selected senders SpamWise couldn’t verify.
+/// Asks whether to act on the selected senders SpamWise couldn’t verify.
 private struct UnverifiedSelectionPrompt: View {
   let corrections: CorrectionsModel
   let batch: SelectionBatch
 
   var body: some View {
     UnverifiedSenderPrompt(
-      message: String(
-        localized:
-          "SpamWise couldn’t verify the senders of \(batch.unverifiedIDs.count) of the \(batch.selectedCount) selected messages. If an address is forged, blocking it also sends the real sender’s mail to Junk."
-      ),
-      confirmTitle: "Block All",
+      message: batch.intent == .unwantedMarketing
+        ? String(
+          localized:
+            "SpamWise couldn’t verify the senders of \(batch.unverifiedIDs.count) of the \(batch.selectedCount) selected messages. If an address is forged, junking this kind of mail from it may also send the real sender’s mail to Junk."
+        )
+        : String(
+          localized:
+            "SpamWise couldn’t verify the senders of \(batch.unverifiedIDs.count) of the \(batch.selectedCount) selected messages. If an address is forged, blocking it also sends the real sender’s mail to Junk."
+        ),
+      confirmTitle: batch.intent == .unwantedMarketing ? "Continue for All" : "Block All",
       skipTitle: "Skip Unverified Senders",
       skipIsDefault: true,
       cancel: corrections.cancelPendingSelection,

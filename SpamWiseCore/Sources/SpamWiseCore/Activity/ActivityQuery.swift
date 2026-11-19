@@ -119,6 +119,9 @@ public struct ActivityStatistics: Codable, Sendable {
   public let reviewedDecisions: Int
   /// Reviewed decisions that disagreed with their correction.
   public let reviewedMistakes: Int
+  /// Messages the user marked as an Unwanted Sender or Unwanted Marketing, which state what the
+  /// user wants from a sender and so are neither model mistakes nor reviewed decisions.
+  public let preferenceChanges: Int
   /**
    One-sided 95% upper bound on the share of reviewed decisions that disagreed.
 
@@ -149,7 +152,11 @@ public struct ActivityStatistics: Codable, Sendable {
     unresolvedReview =
       latest.filter { $0.decision.label == .review && $0.correctedLabel == nil }.count
     actionFailures = records.filter { $0.outcome == .failed }.count
-    let reviewed = records.filter { $0.verdict != nil && $0.correctedLabel != nil }
+    let preferred = Set(records.filter(\.isSenderPreferenceCorrection).map(\.identity.key))
+    preferenceChanges = preferred.count
+    let reviewed = records.filter {
+      $0.verdict != nil && $0.correctedLabel != nil && !preferred.contains($0.identity.key)
+    }
     reviewedDecisions = reviewed.count
     reviewedMistakes = reviewed.filter { $0.decision.label != $0.correctedLabel }.count
     reviewedMistakeUpperBound = BinomialBound.upper95(
@@ -164,6 +171,16 @@ public struct ActivityStatistics: Codable, Sendable {
 
   private static func dailyCounts(of records: [DecisionRecord], calendar: Calendar) -> [Date: Int] {
     Dictionary(grouping: records) { calendar.startOfDay(for: $0.date) }.mapValues(\.count)
+  }
+}
+
+extension DecisionRecord {
+  /// Whether this is a correction that states a sender preference rather than a judgment of the message.
+  fileprivate var isSenderPreferenceCorrection: Bool {
+    guard path == .correction, case .userCorrection(_, let intent?) = decision.reason else {
+      return false
+    }
+    return intent.isSenderPreference
   }
 }
 

@@ -58,6 +58,16 @@ final class RegisteredAutomationTests: UITestCase {
   }
 
   @MainActor
+  func testPhishingIntentSavesNoSenderRule() async throws {
+    let activity = ActivityScreen.launchCorrectionFixture(automation: true)
+    let reply = try await automation.reply(to: automation.correct(as: "phishing"))
+    XCTAssertEqual(reply["label"], "junk")
+    let rules = activity.openRulesSettings()
+    XCTAssertTrue(rules.waitForNoAddressRule())
+    XCTAssertTrue(rules.waitForNoDomainRule())
+  }
+
+  @MainActor
   func testExportedDiagnosticsMatchStatus() async throws {
     _ = ActivityScreen.launchCorrectionFixture(automation: true)
     let status = try await automation.status()

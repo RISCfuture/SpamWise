@@ -14,7 +14,7 @@ struct DecisionDetailView: View {
   var body: some View {
     Form {
       Section {
-        DecisionSummaryView(row: row)
+        DecisionSummaryView(row: row, accountName: shared.accountName(for:))
         if row.isRetryable {
           RetryClassificationButton(corrections: corrections, row: row)
         }
@@ -59,6 +59,8 @@ struct DecisionDetailView: View {
 /// The message, its verdict and reason, and what happened in Mail.
 private struct DecisionSummaryView: View {
   let row: DecisionRecord
+  /// The name SpamWise shows for an account.
+  let accountName: (String?) -> String
 
   var body: some View {
     VStack(alignment: .leading) {
@@ -66,6 +68,13 @@ private struct DecisionSummaryView: View {
       Text(row.displaySender).foregroundStyle(.secondary).textSelection(.enabled)
     }
     LabeledContent("Date") { Text(row.date, format: .dateTime) }
+    if let origin = row.originAccountID {
+      Text(
+        "Placed in a training folder of “\(accountName(row.identity.accountID))”; it came from “\(accountName(origin))”."
+      )
+      .foregroundStyle(.secondary)
+      .accessibilityIdentifier("decision.origin")
+    }
     VStack(alignment: .leading) {
       VerdictBadge(label: row.effectiveLabel)
       if row.wasCorrected {
@@ -195,20 +204,28 @@ private struct UndoCorrectionButton: View {
 }
 
 private struct CorrectionControls: View {
+  /// The intents in rows: wanted mail, preferences about the sender, then judgments of the content.
+  private static let groups: [[CorrectionIntent]] = [
+    [.good], [.unwantedSender, .unwantedMarketing], [.spam, .phishing]
+  ]
+
   let corrections: CorrectionsModel
   let activity: ActivityModel
   let row: DecisionRecord
 
   var body: some View {
-    HStack {
-      ControlGroup {
-        CorrectionButton(corrections: corrections, row: row, label: .inbox)
-        CorrectionButton(corrections: corrections, row: row, label: .junk)
-        CorrectionButton(corrections: corrections, row: row, label: .review)
-      }.disabled(!corrections.canCorrect(row))
-      if corrections.decision.isBusy {
-        ProgressView { Text("Saving the correction…") }.labelsHidden().controlSize(.small)
+    VStack(alignment: .leading) {
+      ForEach(Self.groups, id: \.self) { group in
+        ControlGroup {
+          ForEach(group, id: \.self) { intent in
+            CorrectionButton(corrections: corrections, row: row, intent: intent)
+          }
+        }
       }
+    }
+    .disabled(!corrections.canCorrect(row))
+    if corrections.decision.isBusy {
+      ProgressView { Text("Saving the correction…") }.labelsHidden().controlSize(.small)
     }
     if row.sender == nil {
       Text(
@@ -228,25 +245,17 @@ private struct CorrectionControls: View {
   }
 }
 
-/// One verdict correction, named by its verdict noun and described by its command title.
+/// One correction, named by its intent and described by its command title.
 private struct CorrectionButton: View {
   let corrections: CorrectionsModel
   let row: DecisionRecord
-  let label: MailLabel
+  let intent: CorrectionIntent
 
   var body: some View {
-    Button(label.localizedTitle) { corrections.correct(row, label: label) }
-      .accessibilityLabel(label.correctionTitle)
-      .help(label.correctionTitle)
-      .accessibilityIdentifier(Self.identifier(for: label))
-  }
-
-  private static func identifier(for label: MailLabel) -> String {
-    switch label {
-      case .inbox: "correction.good"
-      case .junk: "correction.junk"
-      case .review: "correction.review"
-    }
+    Button(intent.localizedTitle) { corrections.correct(row, intent: intent) }
+      .accessibilityLabel(intent.correctionTitle)
+      .help(intent.localizedMeaning)
+      .accessibilityIdentifier(intent.accessibilityIdentifier)
   }
 }
 
@@ -255,27 +264,30 @@ private struct DomainCorrectionMenu: View {
   let corrections: CorrectionsModel
   let activity: ActivityModel
   let row: DecisionRecord
-  @State private var pendingLabel: MailLabel?
+  @State private var pendingIntent: CorrectionIntent?
   @State private var knownSenders = 0
 
   private var domain: String { row.evidence?.fromDomain ?? "" }
 
   var body: some View {
     Menu("Correct Entire Domain…") {
-      Button("Allow This Domain") { request(.inbox) }
+      Button("Allow Entire Domain") { request(.good) }
         .accessibilityIdentifier("correction.domain.allow")
-      Button("Block This Domain") { request(.junk) }
+      Button("Block Entire Domain") { request(.unwantedSender) }
         .accessibilityIdentifier("correction.domain.block")
     }.accessibilityIdentifier("correction.domain")
       .confirmationDialog(
         "Create a rule for every sender at \(domain)?",
-        isPresented: Binding(get: { pendingLabel != nil }, set: { if !$0 { pendingLabel = nil } }),
-        presenting: pendingLabel
-      ) { label in
+        isPresented: Binding(
+          get: { pendingIntent != nil },
+          set: { if !$0 { pendingIntent = nil } }
+        ),
+        presenting: pendingIntent
+      ) { intent in
         Button(
-          label == .inbox ? "Allow every sender at \(domain)" : "Block every sender at \(domain)"
+          intent == .good ? "Allow every sender at \(domain)" : "Block every sender at \(domain)"
         ) {
-          corrections.correct(row, label: label, scope: .domain)
+          corrections.correct(row, intent: intent, scope: .domain)
         }
       } message: { _ in
         Text(
@@ -284,15 +296,15 @@ private struct DomainCorrectionMenu: View {
       }
   }
 
-  private func request(_ label: MailLabel) {
+  private func request(_ intent: CorrectionIntent) {
     guard SharedMailboxDomains.contains(domain) else {
-      corrections.correct(row, label: label, scope: .domain)
+      corrections.correct(row, intent: intent, scope: .domain)
       return
     }
     let domain = domain
     Task {
       knownSenders = await activity.knownSenderCounts(atDomains: [domain])[domain, default: 0]
-      pendingLabel = label
+      pendingIntent = intent
     }
   }
 }

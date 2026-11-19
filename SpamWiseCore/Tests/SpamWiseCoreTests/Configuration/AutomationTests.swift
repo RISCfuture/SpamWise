@@ -81,16 +81,16 @@ struct `Automation request replay` {
     let requestID = UUID()
     _ = try await execute(.preview, requestID)
     await #expect(throws: AutomationError.requestReused) {
-      try await execute(.correct(.junk), requestID)
+      try await execute(.correct(.unwantedSender), requestID)
     }
   }
 
   @Test
   func `replays a correction without repeating its action or example`() async throws {
     let requestID = UUID()
-    let corrected = try await execute(.correct(.inbox), requestID)
+    let corrected = try await execute(.correct(.good), requestID)
     #expect(corrected.outcome == .applied)
-    #expect(try await execute(.correct(.inbox), requestID) == corrected)
+    #expect(try await execute(.correct(.good), requestID) == corrected)
     #expect(await adapter.actions == [.moveToInbox])
     #expect(try await StateRepository.load(store).corrections.count == 1)
   }

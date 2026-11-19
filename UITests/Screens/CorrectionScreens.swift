@@ -31,18 +31,27 @@ struct DecisionScreen {
     waitForCorrection("inbox")
   }
 
-  /// Marks the message Junk, confirming the warning about its unverified sender.
-  func markJunk() {
-    app.buttons["correction.junk"].click()
-    let blockAnyway = app.buttons["correction.warning.confirm"]
-    XCTAssertTrue(blockAnyway.waitForExistence(timeout: UITestTiming.transition))
-    blockAnyway.click()
+  /// Marks the sender unwanted, confirming the warning about its unverified sender.
+  func markUnwantedSender() {
+    markWithConfirmation("correction.unwantedSender")
+  }
+
+  /// Marks this kind of mail from the sender unwanted, confirming the warning about its unverified sender.
+  func markUnwantedMarketing() {
+    markWithConfirmation("correction.unwantedMarketing")
+  }
+
+  func markSpam() {
+    app.buttons["correction.spam"].click()
     waitForCorrection("junk")
   }
 
-  func markReview() {
-    app.buttons["correction.review"].click()
-    waitForCorrection("review")
+  private func markWithConfirmation(_ identifier: String) {
+    app.buttons[identifier].click()
+    let confirm = app.buttons["correction.warning.confirm"]
+    XCTAssertTrue(confirm.waitForExistence(timeout: UITestTiming.transition))
+    confirm.click()
+    waitForCorrection("junk")
   }
 
   func allowDomain() {
@@ -114,6 +123,13 @@ struct RulesScreen {
     rule.click()
     app.buttons["rules.edit"].click()
     return RuleFormScreen.waitForLanding(in: app)
+  }
+
+  /// Switches to the Category Rules list and waits until the fixture domain's rule is listed.
+  func waitForCategoryRule(forDomain domain: String = "example.org") -> Bool {
+    app.radioGroups["rules.kind"].radioButtons["Category Rules"].click()
+    return app.staticTexts["settings.categoryRule.domain.\(domain)"]
+      .waitForExistence(timeout: UITestTiming.transition)
   }
 
   func close() -> ActivityScreen {

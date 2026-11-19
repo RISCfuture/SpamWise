@@ -9,11 +9,11 @@ struct CorrectionPrompts: View {
   var body: some View {
     if let pending = corrections.pendingDecision, pending.record.id == row.id {
       UnverifiedSenderPrompt(
-        message: UnverifiedSenderPrompt.message(sender: row.displaySender),
-        confirmTitle: pending.scope == .domain ? "Block Domain Anyway" : "Block Sender Anyway",
-        skipTitle: "Mark as Scam",
+        message: UnverifiedSenderPrompt.message(sender: row.displaySender, intent: pending.intent),
+        confirmTitle: Self.confirmTitle(for: pending),
+        skipTitle: pending.intent == .unwantedSender ? "Report as Phishing" : nil,
         cancel: corrections.cancelPendingDecision,
-        skip: corrections.confirmPendingDecisionAsScam,
+        skip: corrections.confirmPendingDecisionAsPhishing,
         confirm: corrections.confirmPendingDecision
       )
     }
@@ -35,12 +35,23 @@ struct CorrectionPrompts: View {
   }
 }
 
-/// A warning that blocking an unverified sender may also block the real sender, with a choice.
+extension CorrectionPrompts {
+  /// The button that goes ahead despite an unverified sender: Block Anyway, or Continue.
+  fileprivate static func confirmTitle(for pending: PendingCorrection) -> LocalizedStringKey {
+    switch (pending.intent, pending.scope) {
+      case (.unwantedSender, .domain): "Block Domain Anyway"
+      case (.unwantedSender, .address): "Block Sender Anyway"
+      default: "Continue"
+    }
+  }
+}
+
+/// A warning that acting on an unverified sender may also affect the real sender, with a choice.
 struct UnverifiedSenderPrompt: View {
   let message: String
   let confirmTitle: LocalizedStringKey
   var skipTitle: LocalizedStringKey?
-  /// Whether Return chooses the skip, the choice that blocks no unverified sender.
+  /// Whether Return chooses the skip, the choice that acts on no unverified sender.
   var skipIsDefault = false
   let cancel: () -> Void
   var skip: () -> Void = {}
@@ -56,11 +67,19 @@ struct UnverifiedSenderPrompt: View {
     }
   }
 
-  static func message(sender: String) -> String {
-    String(
-      localized:
-        "SpamWise couldn’t verify that this message came from \(sender). If the address is forged, blocking it also sends the real sender’s mail to Junk."
-    )
+  static func message(sender: String, intent: CorrectionIntent) -> String {
+    switch intent {
+      case .unwantedMarketing:
+        String(
+          localized:
+            "SpamWise couldn’t verify that this message came from \(sender). If the address is forged, junking this kind of mail from it may also send the real sender’s mail to Junk."
+        )
+      default:
+        String(
+          localized:
+            "SpamWise couldn’t verify that this message came from \(sender). If the address is forged, blocking it also sends the real sender’s mail to Junk."
+        )
+    }
   }
 }
 
@@ -147,7 +166,10 @@ extension SenderRule {
 #Preview("Unverified sender") {
   Form {
     UnverifiedSenderPrompt(
-      message: UnverifiedSenderPrompt.message(sender: "alice@friend.example"),
+      message: UnverifiedSenderPrompt.message(
+        sender: "alice@friend.example",
+        intent: .unwantedSender
+      ),
       confirmTitle: "Block Sender Anyway",
       cancel: {},
       confirm: {}

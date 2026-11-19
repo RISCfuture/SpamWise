@@ -1107,22 +1107,6 @@
         }
       }
     },
-    "Review corrections apply only to the sender’s address, not its domain.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las correcciones a Revisar solo se aplican a la dirección del remitente, no a su dominio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les corrections vers À vérifier ne s’appliquent qu’à l’adresse de l’expéditeur, pas à son domaine."
-          }
-        }
-      }
-    },
     "Rules, labels or settings changed after the correction was saved.": {
       "localizations": {
         "es": {

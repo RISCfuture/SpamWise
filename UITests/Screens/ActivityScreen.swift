@@ -101,9 +101,9 @@ struct ActivityScreen {
     return Self.modes(in: app).firstMatch.waitForExistence(timeout: UITestTiming.transition)
   }
 
-  /// Whether the Filtering menu offers to mark the selected decision as Junk.
-  func canMarkSelectionAsJunk() -> Bool {
-    let item = openMenuItem("Mark as Junk", in: "Filtering")
+  /// Whether the Filtering menu offers to mark the selected decision as an Unwanted Sender.
+  func canMarkSelectionAsUnwantedSender() -> Bool {
+    let item = openMenuItem("Mark as Unwanted Sender", in: "Filtering")
     XCTAssertTrue(item.waitForExistence(timeout: UITestTiming.transition))
     defer { app.typeKey(.escape, modifierFlags: []) }
     return item.isEnabled

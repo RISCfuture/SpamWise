@@ -110,12 +110,16 @@ struct `Correction dispatch` {
     flagged = await pipeline.process(try envelope(), adapter: adapter)
   }
 
-  /// Corrects the decision to Good, then Review, then Junk, returning the three corrections.
-  private func correctToGoodReviewAndJunk() async throws -> [DecisionRecord] {
-    let good = try await pipeline.correct(recordID: flagged.id, label: .inbox, adapter: adapter)
-    let review = try await pipeline.correct(recordID: good.id, label: .review, adapter: adapter)
-    let junk = try await pipeline.correct(recordID: review.id, label: .junk, adapter: adapter)
-    return [good, review, junk]
+  /// Corrects the decision to Good, then Spam, then Unwanted Sender, returning the three corrections.
+  private func correctToGoodSpamAndUnwantedSender() async throws -> [DecisionRecord] {
+    let good = try await pipeline.correct(recordID: flagged.id, intent: .good, adapter: adapter)
+    let spam = try await pipeline.correct(recordID: good.id, intent: .spam, adapter: adapter)
+    let junk = try await pipeline.correct(
+      recordID: spam.id,
+      intent: .unwantedSender,
+      adapter: adapter
+    )
+    return [good, spam, junk]
   }
 
   /// Saves a pending Good correction of the message `name` dated `age` seconds ago, holding its
@@ -146,12 +150,11 @@ struct `Correction dispatch` {
   }
 
   @Test
-  func `restores each corrected label's mail state`() async throws {
-    let corrections = try await correctToGoodReviewAndJunk()
+  func `restores each corrected intent's mail state`() async throws {
+    let corrections = try await correctToGoodSpamAndUnwantedSender()
     #expect(
       await adapter.actions == [
-        .orangeFlag, .moveToInbox, .clearOrangeFlag, .moveToInbox, .orangeFlag, .clearOrangeFlag,
-        .moveToJunk
+        .orangeFlag, .moveToInbox, .clearOrangeFlag, .moveToJunk, .moveToJunk
       ]
     )
     #expect(corrections.map(\.outcome) == [.applied, .applied, .applied])
@@ -159,24 +162,24 @@ struct `Correction dispatch` {
 
   @Test
   func `removes the Review flag from a message corrected in Mail`() async throws {
-    let good = try await pipeline.correct(envelope: try envelope(), label: .inbox, adapter: adapter)
+    let good = try await pipeline.correct(envelope: try envelope(), intent: .good, adapter: adapter)
     #expect(good.outcome == .applied)
     #expect(await adapter.actions == [.orangeFlag, .moveToInbox, .clearOrangeFlag])
   }
 
   @Test
   func `keeps one reviewed label for a message corrected repeatedly`() async throws {
-    _ = try await correctToGoodReviewAndJunk()
+    _ = try await correctToGoodSpamAndUnwantedSender()
     let labels = try await StateRepository.load(store).reviewedLabels
     #expect(labels.map(\.sampleID) == [flagged.sampleID])
   }
 
   @Test
   func `replaces the contradicting address rule with a domain correction`() async throws {
-    let junk = try #require(try await correctToGoodReviewAndJunk().last)
+    let junk = try #require(try await correctToGoodSpamAndUnwantedSender().last)
     let domainGood = try await pipeline.correct(
       recordID: junk.id,
-      label: .inbox,
+      intent: .good,
       scope: .domain,
       adapter: adapter
     )
@@ -196,7 +199,7 @@ struct `Correction dispatch` {
     }
     let pipeline = pipeline, adapter = adapter, flagged = flagged
     let correction = Task {
-      try await pipeline.correct(recordID: flagged.id, label: .inbox, adapter: adapter)
+      try await pipeline.correct(recordID: flagged.id, intent: .good, adapter: adapter)
     }
     for await _ in checked { break }
     correction.cancel()
@@ -236,22 +239,10 @@ struct `Correction dispatch` {
         now: .now.addingTimeInterval(Pipeline.unstartedCorrectionAgeSec + 1)
       )
     }
-    let good = try await pipeline.correct(recordID: flagged.id, label: .inbox, adapter: adapter)
+    let good = try await pipeline.correct(recordID: flagged.id, intent: .good, adapter: adapter)
     #expect(good.outcome == .failed)
     #expect(await adapter.actions == [.orangeFlag])
     let records = try await StateRepository.load(store).records
     #expect(records.first { $0.id == good.id }?.outcome == .failed)
-  }
-
-  @Test
-  func `reports a domain rule that overrides a later review correction`() async throws {
-    let domainGood = try await pipeline.correct(
-      recordID: flagged.id,
-      label: .inbox,
-      scope: .domain,
-      adapter: adapter
-    )
-    let reviewed = try await pipeline.correct(recordID: domainGood.id, label: .review)
-    #expect(try await pipeline.overridingRule(for: reviewed)?.scope == .domain)
   }
 }

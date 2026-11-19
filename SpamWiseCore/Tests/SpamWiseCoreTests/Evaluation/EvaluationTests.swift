@@ -181,6 +181,16 @@ struct `Reviewed corpus` {
   }
 
   @Test
+  func `leaves sender preferences out of the spam ground truth`() throws {
+    var preference = label
+    preference.label = .junk
+    preference.intent = .unwantedSender
+    let corpus = try ReviewedCorpus(labels: [label, preference], partition: .all)
+    #expect(corpus.summary.excludedPreferences == 1)
+    #expect(corpus.entries.count == 1 && corpus.entries.first?.truth == .graymail)
+  }
+
+  @Test
   func `keeps only held-out content by default`() throws {
     let heldOut = try ReviewedCorpus(labels: [label, missing])
     #expect(heldOut.entries.count == (partition == .heldOut ? 1 : 0))

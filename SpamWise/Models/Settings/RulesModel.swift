@@ -9,12 +9,19 @@ import MailIntegration
 final class RulesModel {
   /// Removing, importing and exporting sender rules.
   let senderRules = TrackedOperation()
+  /// Removing category rules.
+  let categoryRules = TrackedOperation()
   /// Removing, importing, exporting and turning content rules on or off.
   let contentRules = TrackedOperation()
   /// A validated sender-rule archive, waiting for the user to confirm what it changes.
   private(set) var pendingImport: RuleImportPreview?
   @ObservationIgnored private let services: AppServices
   @ObservationIgnored private let shared: SharedStateModel
+
+  /// The saved category rules, by sender.
+  var categoryRuleList: [SenderCategoryRule] {
+    shared.state.senderCategoryRules.sorted { $0.value < $1.value }
+  }
 
   init(services: AppServices, shared: SharedStateModel) {
     self.services = services
@@ -136,6 +143,15 @@ final class RulesModel {
     }
   }
 
+  /// Removes category rule `id`; mail already filtered stays where it is.
+  func removeCategoryRule(_ id: String) {
+    categoryRules.run { [self] in
+      try await RuleManagement.removeCategoryRule(id: id, store: services.requireStore())
+      await shared.refresh()
+      return nil
+    }
+  }
+
   /// Validates the sender-rule archive at `url` and holds what it changes for confirmation.
   func previewSenderRuleImport(from url: URL) {
     senderRules.run { [self] in
@@ -159,7 +175,10 @@ final class RulesModel {
 
   /// The saved sender rules in the transfer format.
   func exportedSenderRules() throws -> Data {
-    try RuleManagement.exportRules(shared.state.rules)
+    try RuleManagement.exportRules(
+      shared.state.rules,
+      categoryRules: shared.state.senderCategoryRules
+    )
   }
 
   func saveContentRule(_ rule: ContentRule) async throws {

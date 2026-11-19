@@ -20,7 +20,7 @@ struct `Reviewed-label retention` {
       classifier: MockClassifier(verdict: .init(label: .review, confidence: 60, reason: "unsure"))
     )
     let first = await pipeline.process(try envelope(), adapter: adapter)
-    _ = try await pipeline.correct(recordID: first.id, label: .junk, adapter: adapter)
+    _ = try await pipeline.correct(recordID: first.id, intent: .unwantedSender, adapter: adapter)
     corrected = try #require(try await StateRepository.load(store).reviewedLabels.first)
     try await StateRepository.update(store) { state in
       for index in 1..<RetentionLimits.reviewedLabels {
@@ -61,7 +61,7 @@ struct `Reviewed-label retention` {
   @Test
   func `saves a correction without a label while imported labels fill the limit`() async throws {
     let second = await pipeline.process(try envelope("unsolicited-newsletter"), adapter: adapter)
-    _ = try await pipeline.correct(recordID: second.id, label: .inbox, adapter: adapter)
+    _ = try await pipeline.correct(recordID: second.id, intent: .good, adapter: adapter)
     #expect(try await StateRepository.load(store).reviewedLabels == full.reviewedLabels)
   }
 }

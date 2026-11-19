@@ -21,20 +21,20 @@ struct SelectionCorrectionMenu: View {
     Section("Selected messages in Mail") {
       SelectionCorrectionStatus(corrections: corrections, show: show)
       Group {
-        ForEach([MailLabel.inbox, .junk, .review], id: \.self) { label in
-          Button(label.correctionTitle) { correct(label) }
+        ForEach(CorrectionIntent.allCases, id: \.self) { intent in
+          Button(intent.correctionTitle) { correct(intent) }
         }
         Menu("Correct Senders’ Domains") {
-          Button("Allow Senders’ Domains") { correct(.inbox, scope: .domain) }
-          Button("Block Senders’ Domains") { correct(.junk, scope: .domain) }
+          Button("Allow Senders’ Domains") { correct(.good, scope: .domain) }
+          Button("Block Senders’ Domains") { correct(.unwantedSender, scope: .domain) }
         }
       }
       .disabled(!canCorrect)
     }
   }
 
-  private func correct(_ label: MailLabel, scope: RuleScope = .address) {
-    corrections.correctSelection(label, scope: scope) { show(.selectionCorrections) }
+  private func correct(_ intent: CorrectionIntent, scope: RuleScope = .address) {
+    corrections.correctSelection(intent, scope: scope) { show(.selectionCorrections) }
   }
 }
 

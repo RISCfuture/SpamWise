@@ -6,10 +6,10 @@ final class CorrectionTests: UITestCase {
   func testStatisticsCountTheRecordedDecisionAndHideTheSelectionFromCorrections() {
     let activity = ActivityScreen.launchCorrectionFixture()
     _ = activity.openFixture()
-    XCTAssertTrue(activity.canMarkSelectionAsJunk())
+    XCTAssertTrue(activity.canMarkSelectionAsUnwantedSender())
     let statistics = activity.openStatistics()
     XCTAssertTrue(statistics.waitForDecisionCount(1))
-    XCTAssertFalse(activity.canMarkSelectionAsJunk())
+    XCTAssertFalse(activity.canMarkSelectionAsUnwantedSender())
   }
 
   @MainActor
@@ -30,11 +30,11 @@ final class CorrectionTests: UITestCase {
   }
 
   @MainActor
-  func testJunkCorrectionReplacesAllowRuleWithBlock() {
+  func testUnwantedSenderCorrectionReplacesAllowRuleWithBlock() {
     let activity = ActivityScreen.launchCorrectionFixture()
     let detail = activity.openFixture()
     detail.markGood()
-    detail.markJunk()
+    detail.markUnwantedSender()
     XCTAssertTrue(detail.waitForMailAction(.failed))
     let rules = activity.openRulesSettings()
     XCTAssertTrue(rules.waitForAddressRule(.block))
@@ -45,7 +45,7 @@ final class CorrectionTests: UITestCase {
   func testDomainCorrectionReplacesTheContradictingAddressRule() {
     let activity = ActivityScreen.launchCorrectionFixture()
     let detail = activity.openFixture()
-    detail.markJunk()
+    detail.markUnwantedSender()
     detail.allowDomain()
     XCTAssertTrue(detail.waitForMailAction(.failed))
     let rules = activity.openRulesSettings()
@@ -66,23 +66,24 @@ final class CorrectionTests: UITestCase {
   }
 
   @MainActor
-  func testReviewCorrectionRemovesOnlyTheAddressRule() {
+  func testUnwantedMarketingCorrectionKeepsUnverifiedSendersRulesAndListsItsCategoryRule() {
     let activity = ActivityScreen.launchCorrectionFixture()
     let detail = activity.openFixture()
     detail.markGood()
     detail.allowDomain()
-    detail.markReview()
+    detail.markUnwantedMarketing()
     XCTAssertTrue(detail.waitForMailAction(.failed))
     let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForNoAddressRule())
+    XCTAssertTrue(rules.waitForAddressRule(.allow))
     XCTAssertTrue(rules.waitForDomainRule(.allow))
+    XCTAssertTrue(rules.waitForCategoryRule())
   }
 
   @MainActor
   func testUndoRestoresRulesFromBeforeTheLatestCorrection() {
     let activity = ActivityScreen.launchCorrectionFixture()
     let detail = activity.openFixture()
-    detail.markJunk()
+    detail.markUnwantedSender()
     detail.markGood()
     detail.undoLatestCorrection()
     XCTAssertTrue(activity.openRulesSettings().waitForAddressRule(.block))
@@ -91,7 +92,7 @@ final class CorrectionTests: UITestCase {
   @MainActor
   func testForgettingReviewedMessageKeepsItsSenderRule() {
     let activity = ActivityScreen.launchCorrectionFixture()
-    activity.openFixture().markJunk()
+    activity.openFixture().markUnwantedSender()
     let corpus = activity.openCorpus()
     XCTAssertTrue(corpus.waitForLabelCount(1))
     corpus.forgetFirstExample()

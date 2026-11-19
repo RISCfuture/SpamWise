@@ -390,7 +390,11 @@ private struct SettlingJunkMove {
     if byCorrection {
       try await StateRepository.update(store) { $0.settings.dryRun = false }
       start = clock.now
-      moved = try await pipeline.correct(recordID: moved.id, label: .junk, adapter: adapter)
+      moved = try await pipeline.correct(
+        recordID: moved.id,
+        intent: .unwantedSender,
+        adapter: adapter
+      )
     }
     (record, elapsed) = (moved, clock.now - start)
   }
@@ -448,7 +452,7 @@ func `keeps an automatic move applied when a correction moves the message before
   async throws
 {
   let move = try await SettlingJunkMove(reverted: true)
-  _ = try await move.pipeline.correct(recordID: move.record.id, label: .inbox)
+  _ = try await move.pipeline.correct(recordID: move.record.id, intent: .good)
   #expect(try await move.settledOutcome() == .applied)
 }
 
@@ -717,7 +721,7 @@ func `reads the read status and flag of Inbox messages in one handler call`() as
   )
   #expect(
     states == [
-      InboxMessageState(messageID: "kept@example.org", isRead: true, flagIndex: -1),
+      InboxMessageState(messageID: "Kept@example.org", isRead: true, flagIndex: -1),
       InboxMessageState(messageID: "flagged@example.org", isRead: false, flagIndex: 1)
     ]
   )

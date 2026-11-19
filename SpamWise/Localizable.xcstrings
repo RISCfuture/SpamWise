@@ -195,6 +195,22 @@
         }
       }
     },
+    "A category rule junks only the kinds of mail it names from a sender. Everything else from that sender is decided as usual.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una regla por categoría envía a No deseado solo los tipos de correo que nombra de un remitente. Todo lo demás de ese remitente se decide como siempre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une règle par catégorie ne place dans Indésirables que les types de courrier qu’elle nomme pour un expéditeur. Tout le reste de cet expéditeur est décidé comme d’habitude."
+          }
+        }
+      }
+    },
     "A lookup that fails never counts against a message.": {
       "localizations": {
         "es": {
@@ -393,18 +409,18 @@
         }
       }
     },
-    "Allow This Domain": {
+    "Allow Entire Domain": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permitir este dominio"
+            "value": "Permitir todo el dominio"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autoriser ce domaine"
+            "value": "Autoriser tout le domaine"
           }
         }
       }
@@ -489,18 +505,18 @@
         }
       }
     },
-    "Block This Domain": {
+    "Block Entire Domain": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquear este dominio"
+            "value": "Bloquear todo el dominio"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquer ce domaine"
+            "value": "Bloquer tout le domaine"
           }
         }
       }
@@ -533,6 +549,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Courrier indésirable de masse d’un inconnu"
+          }
+        }
+      }
+    },
+    "Bulk junk from nobody you know.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo masivo no deseado de nadie que conozcas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier indésirable de masse d’un inconnu."
+          }
+        }
+      }
+    },
+    "Category Rules": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas por categoría"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles par catégorie"
+          }
+        }
+      }
+    },
+    "Category rules: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas por categoría: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles par catégorie : %lld"
           }
         }
       }
@@ -1069,6 +1133,22 @@
         }
       }
     },
+    "Continue for All": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar con todos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer pour tous"
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "es": {
@@ -1097,6 +1177,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corriger tout le domaine…"
+          }
+        }
+      }
+    },
+    "Correction": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrección"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correction"
           }
         }
       }
@@ -1891,6 +1987,22 @@
         }
       }
     },
+    "Keep this sender, but junk this kind of mail from them.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva a este remitente, pero envía a No deseado este tipo de correo suyo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez cet expéditeur, mais placez ce type de courrier dans Indésirables."
+          }
+        }
+      }
+    },
     "Keys stay in Keychain until you remove them. Forget Connection removes a saved IMAP password.": {
       "localizations": {
         "es": {
@@ -2179,18 +2291,242 @@
         }
       }
     },
-    "Mark as Scam": {
+    "Mark a message as Unwanted Marketing to junk that kind of mail from its sender.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marcar como estafa"
+            "value": "Marca un mensaje como marketing no deseado para enviar a No deseado ese tipo de correo de su remitente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signaler comme arnaque"
+            "value": "Marquez un message comme marketing indésirable pour placer ce type de courrier de son expéditeur dans Indésirables."
+          }
+        }
+      }
+    },
+    "Mark as Phishing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como phishing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer comme hameçonnage"
+          }
+        }
+      }
+    },
+    "Mark as Spam": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como spam"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer comme spam"
+          }
+        }
+      }
+    },
+    "Mark as Unwanted Marketing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como marketing no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer comme marketing indésirable"
+          }
+        }
+      }
+    },
+    "Mark as Unwanted Sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como remitente no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer comme expéditeur indésirable"
+          }
+        }
+      }
+    },
+    "Marked %lld of %lld messages as Phishing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcaron %lld de %lld mensajes como phishing."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld messages sur %lld marqués comme hameçonnage."
+          }
+        }
+      }
+    },
+    "Marked %lld of %lld messages as Spam.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcaron %lld de %lld mensajes como spam."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld messages sur %lld marqués comme spam."
+          }
+        }
+      }
+    },
+    "Marked %lld of %lld messages as Unwanted Marketing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcaron %lld de %lld mensajes como marketing no deseado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld messages sur %lld marqués comme marketing indésirable."
+          }
+        }
+      }
+    },
+    "Marked %lld of %lld messages as Unwanted Sender.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcaron %lld de %lld mensajes como remitente no deseado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld messages sur %lld marqués comme expéditeur indésirable."
+          }
+        }
+      }
+    },
+    "Marked all mail from the domain of %@ as Unwanted Sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcó todo el correo del dominio de %@ como remitente no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout le courrier du domaine de %@ marqué comme expéditeur indésirable"
+          }
+        }
+      }
+    },
+    "Marked mail from %@ as Phishing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcó el correo de %@ como phishing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier de %@ marqué comme hameçonnage"
+          }
+        }
+      }
+    },
+    "Marked mail from %@ as Spam": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcó el correo de %@ como spam"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier de %@ marqué comme spam"
+          }
+        }
+      }
+    },
+    "Marked mail from %@ as Unwanted Marketing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcó el correo de %@ como marketing no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier de %@ marqué comme marketing indésirable"
+          }
+        }
+      }
+    },
+    "Marked mail from %@ as Unwanted Sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se marcó el correo de %@ como remitente no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courrier de %@ marqué comme expéditeur indésirable"
+          }
+        }
+      }
+    },
+    "Marking a message as Unwanted Sender or Unwanted Marketing says what you want from a sender, so it doesn’t count as a change to a decision.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar un mensaje como remitente no deseado o marketing no deseado indica lo que quieres de un remitente, así que no cuenta como un cambio de decisión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer un message comme expéditeur indésirable ou marketing indésirable indique ce que vous voulez d’un expéditeur ; cela ne compte donc pas comme une modification de décision."
           }
         }
       }
@@ -2345,6 +2681,22 @@
         }
       }
     },
+    "No Category Rules": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin reglas por categoría"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune règle par catégorie"
+          }
+        }
+      }
+    },
     "No Junk mail was found to learn from. Check the Mail connection, then scan again.": {
       "localizations": {
         "es": {
@@ -2405,6 +2757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non enregistré. Raccourcissez vos instructions à %lld caractères ou moins."
+          }
+        }
+      }
+    },
+    "Nothing from this sender, ever. It isn’t spam, and teaches nothing else.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada de este remitente, nunca. No es spam y no enseña nada más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de cet expéditeur, jamais. Ce n’est pas du spam et cela n’enseigne rien d’autre."
           }
         }
       }
@@ -2533,6 +2901,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le courrier personnel, les reçus et les avis de compte restent toujours dans Réception, et le spam et les arnaques vont toujours dans À vérifier ou Indésirables. Les déplacements dans Indésirables attendent que SpamWise soit assez sûr pour votre intensité du filtrage ; d’ici là, le message est signalé."
+          }
+        }
+      }
+    },
+    "Phishing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phishing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hameçonnage"
+          }
+        }
+      }
+    },
+    "Placed in a training folder of “%@”; it came from “%@”.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colocado en una carpeta de entrenamiento de «%@»; procede de «%@»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placé dans un dossier d’entraînement de « %@ » ; il provient de « %@ »."
           }
         }
       }
@@ -2709,6 +3109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Règle par catégorie de %@ supprimée"
+          }
+        }
+      }
+    },
+    "Report as Phishing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informar como phishing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signaler comme hameçonnage"
           }
         }
       }
@@ -2953,6 +3369,22 @@
         }
       }
     },
+    "Sender preferences you set": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preferencias de remitente que estableciste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préférences d’expéditeur que vous avez définies"
+          }
+        }
+      }
+    },
     "Settings changed: %@": {
       "localizations": {
         "es": {
@@ -3017,6 +3449,22 @@
         }
       }
     },
+    "Skipped: SpamWise couldn’t verify the sender.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitido: SpamWise no pudo verificar el remitente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignoré : SpamWise n’a pas pu vérifier l’expéditeur."
+          }
+        }
+      }
+    },
     "Some saved SpamWise data couldn’t be read and was set aside. Restore a backup, or keep the current settings.": {
       "localizations": {
         "es": {
@@ -3065,6 +3513,22 @@
         }
       }
     },
+    "Spam": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spam"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spam"
+          }
+        }
+      }
+    },
     "SpamWise couldn’t change its login item.": {
       "localizations": {
         "es": {
@@ -3077,6 +3541,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "SpamWise n’a pas pu modifier son ouverture à la connexion."
+          }
+        }
+      }
+    },
+    "SpamWise couldn’t verify that this message came from %@. If the address is forged, junking this kind of mail from it may also send the real sender’s mail to Junk.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise no pudo verificar que este mensaje procede de %@. Si la dirección es falsa, enviar a No deseado este tipo de correo suyo también puede enviar a No deseado el correo del remitente real."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise n’a pas pu vérifier que ce message provient de %@. Si l’adresse est falsifiée, placer ce type de courrier dans Indésirables peut aussi y placer le courrier de l’expéditeur réel."
+          }
+        }
+      }
+    },
+    "SpamWise couldn’t verify the senders of %lld of the %lld selected messages. If an address is forged, junking this kind of mail from it may also send the real sender’s mail to Junk.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise no pudo verificar los remitentes de %lld de los %lld mensajes seleccionados. Si una dirección es falsa, enviar a No deseado este tipo de correo suyo también puede enviar a No deseado el correo del remitente real."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise n’a pas pu vérifier les expéditeurs de %lld des %lld messages sélectionnés. Si une adresse est falsifiée, placer ce type de courrier dans Indésirables peut aussi y placer le courrier de l’expéditeur réel."
           }
         }
       }
@@ -3381,6 +3877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cette édition inclut aussi **swift-log**, sous licence Apache, version 2.0 ; **GitHubUpdateChecker**, **swift-markdown-ui** et **NetworkImage**, sous licence MIT ; et **swift-cmark**, sous licence BSD à 2 clauses."
+          }
+        }
+      }
+    },
+    "This message is trying to trick you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este mensaje intenta engañarte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce message essaie de vous piéger."
           }
         }
       }
@@ -4229,22 +4741,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corriger les erreurs"
-          }
-        }
-      }
-    },
-    "Correction": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corrección"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correction"
           }
         }
       }
@@ -5129,22 +5625,6 @@
         }
       }
     },
-    "Mail label": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiqueta de correo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Étiquette de message"
-          }
-        }
-      }
-    },
     "Mark as Good": {
       "localizations": {
         "es": {
@@ -5161,22 +5641,6 @@
         }
       }
     },
-    "Mark as Junk": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcar como no deseado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marquer comme indésirable"
-          }
-        }
-      }
-    },
     "Mark as read after a confirmed Junk move": {
       "localizations": {
         "es": {
@@ -5189,22 +5653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Marquer comme lu après un déplacement confirmé vers Indésirables"
-          }
-        }
-      }
-    },
-    "Mark for Review": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcar para revisión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marquer pour vérification"
           }
         }
       }
@@ -6601,6 +7049,54 @@
         }
       }
     },
+    "Unwanted Marketing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marketing no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marketing indésirable"
+          }
+        }
+      }
+    },
+    "Unwanted Sender": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remitente no deseado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expéditeur indésirable"
+          }
+        }
+      }
+    },
+    "Updating category rules…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizando reglas por categoría…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mise à jour des règles par catégorie…"
+          }
+        }
+      }
+    },
     "Updating content rules…": {
       "localizations": {
         "es": {
@@ -6953,6 +7449,22 @@
         }
       }
     },
+    "You want this mail.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quieres este correo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous souhaitez ce courrier."
+          }
+        }
+      }
+    },
     "Your changes to this plan haven’t been saved.": {
       "localizations": {
         "es": {
@@ -7121,50 +7633,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Détecteur"
-          }
-        }
-      }
-    },
-    "Spam": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spam"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correo no deseado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spam"
-          }
-        }
-      }
-    },
-    "Phishing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Phishing"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suplantación de identidad"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hameçonnage"
           }
         }
       }
@@ -8401,38 +8869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout le courrier du domaine de %@ marqué comme Légitime"
-          }
-        }
-      }
-    },
-    "Marked mail from %@ as Junk": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se marcó como No deseado el correo de %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Courrier de %@ marqué comme Indésirable"
-          }
-        }
-      }
-    },
-    "Marked all mail from the domain of %@ as Junk": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se marcó como No deseado todo el correo del dominio de %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout le courrier du domaine de %@ marqué comme Indésirable"
           }
         }
       }
@@ -10667,258 +11103,6 @@
         }
       }
     },
-    "Marked %lld of %lld messages as Junk.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marked %1$lld of %#@arg2@ as Junk."
-          },
-          "substitutions": {
-            "arg2": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg message"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg messages"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@arg1@ de %#@arg2@."
-          },
-          "substitutions": {
-            "arg1": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Se marcaron como no deseados %arg"
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Se marcó como no deseado %arg"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Se marcaron como no deseados %arg"
-                    }
-                  }
-                }
-              }
-            },
-            "arg2": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg de mensajes"
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg mensaje"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg mensajes"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@arg1@ sur %2$lld."
-          },
-          "substitutions": {
-            "arg1": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg de messages marqués comme indésirables"
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg message marqué comme indésirable"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg messages marqués comme indésirables"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Marked %lld of %lld messages for Review.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marked %1$lld of %#@arg2@ for Review."
-          },
-          "substitutions": {
-            "arg2": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg message"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg messages"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@arg1@ de %#@arg2@."
-          },
-          "substitutions": {
-            "arg1": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Se marcaron para revisión %arg"
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Se marcó para revisión %arg"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Se marcaron para revisión %arg"
-                    }
-                  }
-                }
-              }
-            },
-            "arg2": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg de mensajes"
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg mensaje"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg mensajes"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@arg1@ sur %2$lld."
-          },
-          "substitutions": {
-            "arg1": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg de messages marqués pour vérification"
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg message marqué pour vérification"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg messages marqués pour vérification"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Marked as Good and moved to the Inbox.": {
       "localizations": {
         "es": {
@@ -12607,22 +12791,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignoré : SpamWise n’a pas pu lire ce message."
-          }
-        }
-      }
-    },
-    "Skipped: SpamWise couldn’t verify the sender, so it wasn’t blocked.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omitido: SpamWise no pudo verificar el remitente, así que no se bloqueó."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignoré : SpamWise n’a pas pu vérifier l’expéditeur, qui n’a donc pas été bloqué."
           }
         }
       }

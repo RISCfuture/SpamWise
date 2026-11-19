@@ -10,9 +10,12 @@ struct RegisteredAutomation {
     definitions.intents["PreviewSelectedMailIntent"].makeIntent(requestID: UUID().uuidString)
   }
 
-  func correctAsGood() -> AnyAppIntent {
+  func correctAsGood() -> AnyAppIntent { correct(as: "inbox") }
+
+  /// A correction to the automation label with raw value `label`, such as `phishing`.
+  func correct(as label: String) -> AnyAppIntent {
     definitions.intents["CorrectSelectedMailIntent"].makeIntent(
-      label: definitions.enums["AutomationLabel"].makeCase("inbox"),
+      label: definitions.enums["AutomationLabel"].makeCase(label),
       requestID: UUID().uuidString
     )
   }

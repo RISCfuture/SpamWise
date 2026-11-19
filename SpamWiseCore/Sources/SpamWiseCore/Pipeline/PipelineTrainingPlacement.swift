@@ -37,7 +37,7 @@ extension Pipeline {
       placement.outcome = .pending; placement.actionError = nil
       state.record(placement)
       state.trainingClaims[key] = placement.id
-      return (placement, Self.correctionAction(label, review: state.settings.review))
+      return (placement, Self.correctionAction(label))
     }
     guard let claimed else { return nil }
     do {

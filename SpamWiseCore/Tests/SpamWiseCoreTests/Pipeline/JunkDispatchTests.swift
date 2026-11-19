@@ -130,7 +130,7 @@ struct `Junk dispatch with actions enabled` {
     try await enableMarkingRead()
     let corrected = try await pipeline.correct(
       recordID: try #require(await StateRepository.load(store).records.first).id,
-      label: .junk,
+      intent: .unwantedSender,
       adapter: adapter
     )
     _ = await pipeline.process(try envelope(), adapter: adapter)
@@ -142,7 +142,7 @@ struct `Junk dispatch with actions enabled` {
   func `marks corrected Junk read as a step of the correction`() async throws {
     try await enableMarkingRead()
     let first = await pipeline.process(try envelope(), adapter: adapter)
-    _ = try await pipeline.correct(recordID: first.id, label: .junk, adapter: adapter)
+    _ = try await pipeline.correct(recordID: first.id, intent: .unwantedSender, adapter: adapter)
     #expect(await adapter.readRequests == 2)
     #expect(await adapter.correctionReadRequests == 1)
     #expect(await adapter.junkMarkClaimedBeforeRequest.isEmpty)
@@ -157,7 +157,7 @@ struct `Junk dispatch with actions enabled` {
   ) async throws {
     let first = await pipeline.process(try envelope(), adapter: adapter)
     await adapter.reportJunkMark(change)
-    let correction = try await pipeline.correct(recordID: first.id, label: .inbox, adapter: adapter)
+    let correction = try await pipeline.correct(recordID: first.id, intent: .good, adapter: adapter)
     #expect(correction.outcome == .applied)
     #expect(correction.junkMarkOutcome == expected)
     #expect((correction.junkMarkError == nil) == (change != nil))
@@ -173,7 +173,11 @@ struct `Junk dispatch with actions enabled` {
     let first = await pipeline.process(try envelope(), adapter: adapter)
     try await enableMarkingRead()
     if readSucceeds { await adapter.allowMarkRead() }
-    let correction = try await pipeline.correct(recordID: first.id, label: .junk, adapter: adapter)
+    let correction = try await pipeline.correct(
+      recordID: first.id,
+      intent: .unwantedSender,
+      adapter: adapter
+    )
     #expect(correction.outcome == .applied)
     #expect(correction.readStatusOutcome == (readSucceeds ? .applied : .failed))
     #expect((correction.readStatusError == nil) == readSucceeds)

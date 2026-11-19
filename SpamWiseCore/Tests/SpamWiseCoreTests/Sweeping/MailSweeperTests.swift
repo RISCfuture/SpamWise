@@ -59,6 +59,12 @@ private actor StubSweepSource: PositionalInboxSource {
     inboxes[accountID, default: []].insert(envelope, at: 0)
   }
   func remove(_ folder: MailFolder) { missingFolders.insert(folder.id) }
+  /// Takes the message out of every Inbox, as when it was moved elsewhere.
+  func moveOut(_ envelope: MailEnvelope) {
+    for account in inboxes.keys {
+      inboxes[account]?.removeAll { $0.identity.key == envelope.identity.key }
+    }
+  }
   func report(_ messageStates: [InboxMessageState], for accountID: String) {
     states[accountID] = messageStates
   }
@@ -511,6 +517,65 @@ struct `Mail sweeper` {
     clock.advance(by: MailSweeper.flagCheckInterval + 1)
     try await sweeper.sweep(dryRun: false, limit: 20)
     #expect(try await records().allSatisfy { $0.path != .correction })
+  }
+
+  @Test
+  func `counts no Good from a Message-ID that a flagged and an unflagged message share`()
+    async throws
+  {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    let flagged = InboxMessageState(
+      messageID: "account-1@example.org",
+      isRead: false,
+      flagIndex: 1
+    )
+    await source.report([flagged, clearedFlag()], for: "account")
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(try await records().allSatisfy { $0.path != .correction })
+  }
+
+  @Test
+  func `counts no Good when the record's own message isn't the one in the Inbox`() async throws {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    await source.report([clearedFlag()], for: "account")
+    await source.moveOut(StubSweepSource.message("account", 1))
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(try await records().allSatisfy { $0.path != .correction })
+  }
+
+  @Test
+  func `promotes no candidate whose Message-ID two messages share`() async throws {
+    let clock = TestClock()
+    let envelope = StubSweepSource.message("account", 1)
+    let message = try MIMEParser().parse(envelope.raw)
+    try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
+      for index in 0..<8 {
+        let other = try MIMEParser().parse(StubSweepSource.message("account", 10 + index).raw)
+        state.learning.recordCorrection(
+          message: other,
+          evidence: .init(message: other),
+          label: index.isMultiple(of: 2) ? .junk : .inbox
+        )
+      }
+      state.learning.addCandidate(
+        message: message,
+        evidence: .init(message: message),
+        identity: envelope.identity,
+        date: clock.now
+      )
+    }
+    let source = StubSweepSource([("account", [])])
+    let copy = InboxMessageState(messageID: "account-1@example.org", isRead: true, flagIndex: -1)
+    await source.report([copy, copy], for: "account")
+    clock.advance(by: 14 * 86_400 + 3600)
+    try await sweeper(source, clock: clock) { _ in .inbox }.sweep(dryRun: false, limit: 20)
+    let learning = try await StateRepository.load(store, StateSlices([.learning])).learning
+    #expect(!learning.samples.contains { $0.provenance == .weakGood })
+    #expect(learning.candidates.count == 1)
   }
 
   @Test

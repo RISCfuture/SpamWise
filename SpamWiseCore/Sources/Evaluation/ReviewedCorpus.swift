@@ -100,8 +100,9 @@ public struct ReviewedCorpus: Sendable {
       throw ReviewedCorpusError.tooManyLabels(count: labels.count, limit: Self.maximumLabels)
     }
     var entries: [Entry] = [], truths: [String: MailLabel] = [:], conflicts: Set<String> = []
-    var missing = 0, excluded = 0
+    var missing = 0, excluded = 0, preferences = 0
     for label in labels {
+      guard label.intent?.isSenderPreference != true else { preferences += 1; continue }
       guard let message = label.message else { missing += 1; continue }
       let identity = LearningSample.identity(for: message)
       guard try JSONEncoder().encode(message).count <= Self.maximumMessageBytes else {
@@ -132,6 +133,7 @@ public struct ReviewedCorpus: Sendable {
       totalLabels: labels.count,
       missingContent: missing,
       excludedPartition: excluded,
+      excludedPreferences: preferences,
       selected: entries.count,
       partition: partition
     )
@@ -166,6 +168,8 @@ public struct ReviewedCorpus: Sendable {
     public let missingContent: Int
     /// Retained entries excluded by the selected partition.
     public let excludedPartition: Int
+    /// Labels of an Unwanted Sender or Unwanted Marketing, which state a preference about the sender, not whether the message is spam.
+    public let excludedPreferences: Int
     /// Retained entries actually selected for evaluation.
     public let selected: Int
     /// Requested statistical partition.

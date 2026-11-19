@@ -253,10 +253,10 @@ private struct ActivityRowMenu: View {
   let select: () -> Void
 
   var body: some View {
-    ForEach(DecisionCorrectionCommand.all, id: \.label) { command in
-      Button(command.label.correctionTitle) {
+    ForEach(CorrectionIntent.allCases, id: \.self) { intent in
+      Button(intent.correctionTitle) {
         inspect()
-        model.corrections.correct(row, label: command.label)
+        model.corrections.correct(row, intent: intent)
       }
       .disabled(!model.corrections.canCorrect(row))
     }

@@ -67,7 +67,7 @@ struct `Selected-message batches` {
   @Test
   func `skip unreadable and unverified messages individually`() {
     let batch = SelectionBatch(
-      label: .junk,
+      intent: .unwantedSender,
       scope: .address,
       messages: [message("a"), message("b"), message("c", readable: false)],
       unverifiedIDs: [message("b").id],
@@ -82,7 +82,7 @@ struct `Selected-message batches` {
   func `summarize corrections, unmoved mail and skipped messages`() {
     let messages = [message("a"), message("b"), message("c")]
     let batch = SelectionBatch(
-      label: .junk,
+      intent: .unwantedSender,
       scope: .address,
       messages: messages,
       unverifiedIDs: [],
@@ -96,7 +96,9 @@ struct `Selected-message batches` {
       ),
       .init(message: messages[2], outcome: .skipped(.unverifiedSender))
     ])
-    #expect(summary.hasPrefix("Marked 2 of 4 messages as Junk. Mail couldn’t move 1 of them."))
+    #expect(
+      summary.hasPrefix("Marked 2 of 4 messages as Unwanted Sender. Mail couldn’t move 1 of them.")
+    )
     #expect(summary.contains("Skipped 1."))
   }
 }
@@ -104,23 +106,50 @@ struct `Selected-message batches` {
 @MainActor
 @Suite
 struct `Decision corrections` {
-  @Test
-  func `wait for confirmation before blocking an unverified sender`() {
+  @Test(arguments: CorrectionIntent.allCases)
+  func `wait for confirmation only before acting on an unverified sender's preference`(
+    _ intent: CorrectionIntent
+  ) {
     let corrections = CorrectionsModel(testing: .preview())
     let unverified = record(.none)
-    corrections.correct(unverified, label: .junk)
-    #expect(corrections.pendingDecision?.record.id == unverified.id)
-    #expect(!corrections.decision.isBusy)
+    corrections.correct(unverified, intent: intent)
+    #expect((corrections.pendingDecision?.record.id == unverified.id) == intent.isSenderPreference)
+    #expect(corrections.decision.isBusy != intent.isSenderPreference)
     corrections.cancelPendingDecision()
     #expect(corrections.pendingDecision == nil)
   }
 
   @Test
-  func `save a Good correction without asking`() {
+  func `report an unverified Unwanted Sender as Phishing instead`() {
     let corrections = CorrectionsModel(testing: .preview())
-    corrections.correct(record(.none), label: .inbox)
+    corrections.correct(record(.none), intent: .unwantedSender)
+    #expect(corrections.pendingDecision?.intent == .unwantedSender)
+    corrections.confirmPendingDecisionAsPhishing()
     #expect(corrections.pendingDecision == nil)
     #expect(corrections.decision.isBusy)
+  }
+
+  @Test
+  func `offer a category preference only after Good and Unwanted Marketing`() {
+    var promotion = record(.none)
+    promotion.verdict = Verdict(
+      label: .review,
+      category: .promotion,
+      confidence: 60,
+      reason: "sale"
+    )
+    let preferences = CategoryPreferences.defaults
+    for intent in CorrectionIntent.allCases {
+      let followUp = CategoryFollowUp(correcting: promotion, to: intent, current: preferences)
+      #expect((followUp != nil) == [.good, .unwantedMarketing].contains(intent))
+    }
+    #expect(
+      CategoryFollowUp(correcting: promotion, to: .good, current: preferences)?.preference == .keep
+    )
+    #expect(
+      CategoryFollowUp(correcting: promotion, to: .unwantedMarketing, current: preferences)?
+        .preference == .junk
+    )
   }
 }
 
@@ -194,14 +223,14 @@ struct `Selected-message corrections` {
     let corrections = CorrectionsModel(
       testing: try await services(mail: mail, checksSendersWith: unreadable.store)
     )
-    #expect(corrections.correctSelection(.junk) {})
+    #expect(corrections.correctSelection(.unwantedSender) {})
     await corrections.selection.run { nil }.value
     #expect(try #require(corrections.pendingSelection).unverifiedIDs.count == mail.count)
     #expect(corrections.selectionResults.isEmpty)
   }
 
   /**
-   Corrects Mail's selection as Junk, confirming its unverified senders, and waits for the batch.
+   Corrects Mail's selection as Unwanted Sender, confirming its unverified senders, and waits for the batch.
 
    When `started` is given, the batch is stopped once that many messages have started.
    */
@@ -210,7 +239,7 @@ struct `Selected-message corrections` {
     with corrections: CorrectionsModel,
     stoppingAfter started: Int? = nil
   ) async throws {
-    #expect(corrections.correctSelection(.junk) {})
+    #expect(corrections.correctSelection(.unwantedSender) {})
     await corrections.selection.run { nil }.value
     #expect(try #require(corrections.pendingSelection).unverifiedIDs.count == count)
     corrections.confirmPendingSelection(skippingUnverified: false)

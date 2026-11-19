@@ -48,7 +48,7 @@ public enum AutomationError: AutomationFailure, Sendable, Equatable, LocalizedEr
 /// Supported explicit automation operations; preview never requests mail actions.
 public enum AutomationOperation: Codable, Sendable {
   case preview
-  case correct(MailLabel)
+  case correct(CorrectionIntent)
 }
 
 /// A durable automation reply separate from any subsequently edited Activity row.
@@ -126,8 +126,8 @@ extension Pipeline {
     let record: DecisionRecord
     switch operation {
       case .preview: record = await process(envelope, adapter: adapter, forceDryRun: true)
-      case .correct(let label):
-        record = try await correct(envelope: envelope, label: label, adapter: adapter)
+      case .correct(let intent):
+        record = try await correct(envelope: envelope, intent: intent, adapter: adapter)
     }
     let reply = AutomationReply(
       recordID: record.id,

@@ -83,22 +83,8 @@ private struct FilteringMenuItems: View {
   }
 }
 
-/// A verdict correction Activity offers for one decision, with its key equivalent.
-struct DecisionCorrectionCommand {
-  /// Good, Junk and Review, in menu order.
-  static let all = [
-    Self(label: .inbox, key: "g"), Self(label: .junk, key: "j"), Self(label: .review, key: "r")
-  ]
-  /// The modifiers of every correction’s key equivalent.
-  static let modifiers: EventModifiers = [.command, .option]
-  /// The verdict the correction records.
-  let label: MailLabel
-  /// The key that, with ``modifiers``, chooses the correction.
-  let key: KeyEquivalent
-}
-
 /**
- Corrects the decision selected in Activity, with Mail-like shortcuts.
+ Corrects the decision selected in Activity, with shortcuts for the most common corrections.
 
  Each correction shows the inspector, where its status and any confirmation it needs appear.
  */
@@ -108,13 +94,13 @@ private struct SelectedDecisionCorrections: View {
   let selected: DecisionRecord?
 
   var body: some View {
-    ForEach(DecisionCorrectionCommand.all, id: \.label) { command in
-      Button(command.label.correctionTitle) {
+    ForEach(CorrectionIntent.allCases, id: \.self) { intent in
+      Button(intent.correctionTitle) {
         guard let selected else { return }
         router.showsInspector = true
-        corrections.correct(selected, label: command.label)
+        corrections.correct(selected, intent: intent)
       }
-      .keyboardShortcut(command.key, modifiers: DecisionCorrectionCommand.modifiers)
+      .keyboardShortcut(intent.shortcut)
       .disabled(selected.map { !corrections.canCorrect($0) } ?? true)
     }
   }

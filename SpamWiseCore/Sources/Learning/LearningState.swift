@@ -39,9 +39,10 @@ public struct GoodCandidate: Codable, Sendable, Equatable, Identifiable {
   /// The weak Good sample the candidate becomes.
   let sample: LearningSample
 
-  /// The form of a Message-ID that header values and Mail's own listings agree on.
+  /// The form of a Message-ID that header values and Mail's own listings agree on: without
+  /// brackets or surrounding whitespace, and with its case kept, because Message-IDs are case-sensitive.
   public static func normalized(_ messageID: String) -> String {
-    messageID.trimmingCharacters(in: CharacterSet(charactersIn: "<> \t\r\n")).lowercased()
+    messageID.trimmingCharacters(in: CharacterSet(charactersIn: "<> \t\r\n"))
   }
 }
 

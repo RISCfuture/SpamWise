@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import SpamWiseCore
 
-/// The Rules settings tab: sender rules and content rules, one kind at a time.
+/// The Rules settings tab: sender, category and content rules, one kind at a time.
 struct RuleEditorView: View {
   let rules: RulesModel
   let shared: SharedStateModel
@@ -13,6 +13,7 @@ struct RuleEditorView: View {
       HStack {
         Picker("Rules", selection: $kind) {
           Text("Sender Rules").tag(RuleKind.sender)
+          Text("Category Rules").tag(RuleKind.category)
           Text("Content Rules").tag(RuleKind.content)
         }
         .pickerStyle(.segmented)
@@ -24,6 +25,7 @@ struct RuleEditorView: View {
       }
       switch kind {
         case .sender: SenderRulesPane(rules: rules, shared: shared)
+        case .category: CategoryRulesPane(rules: rules)
         case .content: ContentRulesPane(rules: rules, shared: shared)
       }
     }
@@ -33,7 +35,7 @@ struct RuleEditorView: View {
 
 /// The kinds of rule the Rules tab lists.
 private enum RuleKind: Hashable {
-  case sender, content
+  case sender, category, content
 }
 
 /// Sender rules: a table with add, edit, remove and transfer.
@@ -216,6 +218,9 @@ extension RuleImportPreview {
       String(localized: "Rules that change: \(replaced)"),
       String(localized: "Rules already saved: \(unchanged)")
     ]
+    if categoryRuleCount > 0 {
+      lines.append(String(localized: "Category rules: \(categoryRuleCount)"))
+    }
     if !blocksToAllow.isEmpty { lines.append(blocksToAllowSummary) }
     return lines.joined(separator: "\n")
   }

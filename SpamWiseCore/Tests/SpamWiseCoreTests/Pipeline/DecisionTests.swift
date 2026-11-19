@@ -297,7 +297,7 @@ func `supersedes pending verdicts when a correction arrives`() async throws {
   }
   var starts = started.makeAsyncIterator()
   try #require(await starts.next() != nil)
-  _ = try await initial.correct(recordID: record.id, label: .inbox, adapter: adapter)
+  _ = try await initial.correct(recordID: record.id, intent: .good, adapter: adapter)
   release.yield(())
   release.finish()
   #expect(await task.value.outcome == .superseded)

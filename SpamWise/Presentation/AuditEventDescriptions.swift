@@ -105,8 +105,8 @@ extension AuditEvent.Change {
         String(localized: "Removed the content rule for \(field.localizedTitle) “\(pattern)”")
       case .contentRulesImported(let count):
         String(localized: "Imported content rules: \(count)")
-      case let .corrected(scope, sender, label, _):
-        Self.correction(scope: scope, sender: sender, label: label)
+      case let .corrected(scope, sender, label, intent):
+        Self.correction(scope: scope, sender: sender, label: label, intent: intent)
       case .backupRestored: String(localized: "Restored portable learning state; actions paused")
       case let .corpusImported(count, label):
         String(localized: "Imported reviewed examples labeled \(label.localizedTitle): \(count)")
@@ -131,15 +131,34 @@ extension AuditEvent.Change {
     }
   }
 
-  private static func correction(scope: RuleScope, sender: String, label: MailLabel) -> String {
-    switch (label, scope) {
-      case (.inbox, .address): String(localized: "Marked mail from \(sender) as Good")
-      case (.inbox, .domain):
+  private static func correction(
+    scope: RuleScope,
+    sender: String,
+    label: MailLabel,
+    intent: CorrectionIntent?
+  ) -> String {
+    switch (intent ?? Self.legacyIntent(of: label), scope) {
+      case (.good, .address): String(localized: "Marked mail from \(sender) as Good")
+      case (.good, .domain):
         String(localized: "Marked all mail from the domain of \(sender) as Good")
-      case (.junk, .address): String(localized: "Marked mail from \(sender) as Junk")
-      case (.junk, .domain):
-        String(localized: "Marked all mail from the domain of \(sender) as Junk")
-      case (.review, _): String(localized: "Marked mail from \(sender) for Review")
+      case (.unwantedSender, .address):
+        String(localized: "Marked mail from \(sender) as Unwanted Sender")
+      case (.unwantedSender, .domain):
+        String(localized: "Marked all mail from the domain of \(sender) as Unwanted Sender")
+      case (.unwantedMarketing, _):
+        String(localized: "Marked mail from \(sender) as Unwanted Marketing")
+      case (.spam, _): String(localized: "Marked mail from \(sender) as Spam")
+      case (.phishing, _): String(localized: "Marked mail from \(sender) as Phishing")
+      case (nil, _): String(localized: "Marked mail from \(sender) for Review")
+    }
+  }
+
+  /// The intent a correction recorded before intents existed meant, by its label.
+  private static func legacyIntent(of label: MailLabel) -> CorrectionIntent? {
+    switch label {
+      case .inbox: .good
+      case .junk: .unwantedSender
+      case .review: nil
     }
   }
 }

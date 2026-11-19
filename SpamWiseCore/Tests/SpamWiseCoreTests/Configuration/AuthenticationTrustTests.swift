@@ -28,7 +28,9 @@ func `lets Contacts and Allow rules decide only with trusted aligned authenticat
   let allowed = await pipeline.process(selected)
   #expect(contact.evidence?.contact == true)
   #expect(contact.evidence?.trustedServersConfigured == trustsServer)
-  #expect(contact.correctionWarning(for: .junk) == (decides ? nil : .unauthenticatedSender))
+  #expect(
+    contact.correctionWarning(for: .unwantedSender) == (decides ? nil : .unauthenticatedSender)
+  )
   if decides {
     #expect(contact.decision.reason == .gate(.contact))
     #expect(allowed.decision.reason == .gate(.senderRule(scope: .address, disposition: .allow)))

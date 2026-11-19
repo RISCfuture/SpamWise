@@ -92,7 +92,7 @@ enum PreviewHelper {
       confidence: 73,
       reason: "Store promotion"
     )
-    return CategoryFollowUp(correcting: promotion, to: .junk, current: .defaults)
+    return CategoryFollowUp(correcting: promotion, to: .unwantedMarketing, current: .defaults)
   }
 
   /// Configuration changes: a settings edit, a Block rule and a correction.
@@ -209,7 +209,7 @@ enum PreviewHelper {
   static var unverifiedSelection: SelectionBatch {
     let messages = reviewMessages
     return SelectionBatch(
-      label: .junk,
+      intent: .unwantedSender,
       scope: .address,
       messages: messages,
       unverifiedIDs: [messages[0].id],

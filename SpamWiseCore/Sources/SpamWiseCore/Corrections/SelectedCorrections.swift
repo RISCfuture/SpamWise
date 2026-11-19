@@ -49,33 +49,9 @@ extension Pipeline {
     )
   }
 
-  /**
-   Corrects an explicitly selected message to a label, as the user's intent for that label.
-
-   Inbox is Good and Junk is Unwanted Sender; Review keeps its Inbox-with-annotation behavior.
-   See ``correct(envelope:intent:scope:adapter:trainingPlanID:batch:)``.
-   */
-  public func correct(
-    envelope: MailEnvelope,
-    label: MailLabel,
-    scope: RuleScope = .address,
-    adapter: (any MailClientAdapter)? = nil,
-    trainingPlanID: String? = nil,
-    batch: CorrectionBatch? = nil
-  ) async throws -> DecisionRecord {
-    try await correct(
-      envelope: envelope,
-      requesting: CorrectionIntent(legacy: label),
-      scope: scope,
-      adapter: adapter,
-      trainingPlanID: trainingPlanID,
-      batch: batch
-    )
-  }
-
   private func correct(
     envelope: MailEnvelope,
-    requesting intent: CorrectionIntent?,
+    requesting intent: CorrectionIntent,
     scope: RuleScope,
     adapter: (any MailClientAdapter)?,
     trainingPlanID: String?,

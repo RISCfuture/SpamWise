@@ -49,14 +49,6 @@ extension MailLabel {
       case .junk: "xmark.bin"
     }
   }
-  /// The command that corrects a decision to this verdict.
-  var correctionTitle: String {
-    switch self {
-      case .inbox: String(localized: "Mark as Good")
-      case .review: String(localized: "Mark for Review")
-      case .junk: String(localized: "Mark as Junk")
-    }
-  }
 }
 
 extension MailAction {

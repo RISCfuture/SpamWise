@@ -61,7 +61,7 @@ struct `Threat assessment of trusted mail` {
   @Test
   func `assesses mail a Junk correction blocks and keeps its assessment`() async throws {
     let trusted = await pipeline.process(selected, adapter: adapter)
-    _ = try await pipeline.correct(recordID: trusted.id, label: .junk, adapter: adapter)
+    _ = try await pipeline.correct(recordID: trusted.id, intent: .unwantedSender, adapter: adapter)
     let blocked = await pipeline.process(selected, adapter: adapter)
     #expect(blocked.decision.action == .moveToJunk)
     #expect(blocked.threats?.finding(for: .phishing)?.status == .detected)

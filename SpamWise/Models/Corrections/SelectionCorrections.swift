@@ -3,11 +3,11 @@ import SpamWiseCore
 
 /// The messages selected in Mail for one correction, read before any of them is corrected.
 struct SelectionBatch {
-  let label: MailLabel
+  let intent: CorrectionIntent
   let scope: RuleScope
   /// The readable and unreadable selected messages, in Mail’s order.
   let messages: [ReviewMessage]
-  /// Messages whose sender couldn’t be verified, which a Junk correction skips.
+  /// Messages whose sender couldn’t be verified, which an Unwanted Sender or Unwanted Marketing correction skips.
   var unverifiedIDs: Set<String>
   /// Selected messages Mail couldn’t hand over, such as those over the size limit.
   let unreadableCount: Int
@@ -50,10 +50,14 @@ struct SelectionBatch {
   }
 
   private func correctedSummary(_ count: Int, of total: Int) -> String {
-    switch label {
-      case .inbox: String(localized: "Marked \(count) of \(total) messages as Good.")
-      case .junk: String(localized: "Marked \(count) of \(total) messages as Junk.")
-      case .review: String(localized: "Marked \(count) of \(total) messages for Review.")
+    switch intent {
+      case .good: String(localized: "Marked \(count) of \(total) messages as Good.")
+      case .unwantedSender:
+        String(localized: "Marked \(count) of \(total) messages as Unwanted Sender.")
+      case .unwantedMarketing:
+        String(localized: "Marked \(count) of \(total) messages as Unwanted Marketing.")
+      case .spam: String(localized: "Marked \(count) of \(total) messages as Spam.")
+      case .phishing: String(localized: "Marked \(count) of \(total) messages as Phishing.")
     }
   }
 }
@@ -73,7 +77,7 @@ enum SelectionSkipReason: Equatable {
     switch self {
       case .unreadable: String(localized: "Skipped: SpamWise couldn’t read this message.")
       case .unverifiedSender:
-        String(localized: "Skipped: SpamWise couldn’t verify the sender, so it wasn’t blocked.")
+        String(localized: "Skipped: SpamWise couldn’t verify the sender.")
       case .noDomain:
         String(localized: "Skipped: the sender has no domain that a rule can name.")
       case .sharedDomain(let domain):

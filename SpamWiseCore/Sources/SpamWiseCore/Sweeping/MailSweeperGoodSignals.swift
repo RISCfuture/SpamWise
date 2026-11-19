@@ -68,19 +68,28 @@ extension MailSweeper {
       )
     else { return }
     let unflagged = Set(
-      states.filter { $0.flagIndex == InboxMessageState.noFlagIndex }.map(\.messageID)
+      states.uniquelyIdentified.filter { $0.flagIndex == InboxMessageState.noFlagIndex }
+        .map(\.messageID)
     )
     for record in candidates {
       try Task.checkCancellation()
       guard let messageID = record.identity.messageID.map(GoodCandidate.normalized),
         unflagged.contains(messageID),
-        try await source.recordsOrangeFlag(on: record.identity)
+        try await source.recordsOrangeFlag(on: record.identity),
+        try await isStillInInbox(record.identity)
       else { continue }
       guard
         (try? await pipeline.recordClearedReviewFlag(recordID: record.id, adapter: source)) != nil
       else { continue }
       await source.forgetOrangeFlag(on: record.identity)
     }
+  }
+
+  /// Whether the message the record names is still where SpamWise found it, in its Inbox, rather than another message that reuses its Message-ID.
+  private func isStillInInbox(_ identity: MessageIdentity) async throws -> Bool {
+    guard let found = try await source.lookup(identity)?.identity else { return false }
+    return found.mailbox == identity.mailbox && found.localID == identity.localID
+      && found.contentHash == identity.contentHash
   }
 
   /// Promotes candidates that are still in the Inbox, read, a day after their 14th, to weak Good samples.
@@ -95,7 +104,7 @@ extension MailSweeper {
         receivedBefore: cutoff
       )
     else { return }
-    let kept = Set(states.filter(\.isRead).map(\.messageID))
+    let kept = Set(states.uniquelyIdentified.filter(\.isRead).map(\.messageID))
     let promotions = Set(candidates.map(\.messageID)).intersection(kept)
     guard !promotions.isEmpty else { return }
     _ = try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
@@ -114,6 +123,15 @@ extension MailSweeper {
         case .reads: MailSweeper.readCheckInterval
       }
     }
+  }
+}
+
+extension [InboxMessageState] {
+  /// The states whose Message-ID no other state carries; a Message-ID that appears twice, or
+  /// that a second message reuses, identifies no message.
+  fileprivate var uniquelyIdentified: [InboxMessageState] {
+    let counts = Dictionary(grouping: self, by: \.messageID).mapValues(\.count)
+    return filter { counts[$0.messageID] == 1 }
   }
 }
 

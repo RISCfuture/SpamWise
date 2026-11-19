@@ -57,6 +57,29 @@ func `counts corrected decisions as mistakes and failed actions separately`() {
   #expect(statistics.accountDailyCounts["account"]?.values.reduce(0, +) == 1)
 }
 
+@Test(arguments: [
+  (CorrectionIntent.unwantedSender, 1), (.unwantedMarketing, 1), (.spam, 0), (.good, 0)
+])
+func `counts sender preferences apart from the mistakes they correct`(
+  intent: CorrectionIntent,
+  preferences: Int
+) {
+  var corrected = reviewRecord(correctedLabel: intent.label)
+  corrected.decision = .init(
+    label: intent.label,
+    action: .moveToJunk,
+    reason: .userCorrection(scope: .address, intent: intent)
+  )
+  corrected.path = .correction
+  corrected.verdict = nil
+  let statistics = ActivityStatistics(
+    records: [reviewRecord(correctedLabel: intent.label), corrected]
+  )
+  #expect(statistics.preferenceChanges == preferences)
+  #expect(statistics.reviewedDecisions == 1 - preferences)
+  #expect(statistics.reviewedMistakes == (preferences > 0 ? 0 : 1))
+}
+
 @Test
 func `bounds the reviewed disagreement rate above the observed share`() throws {
   let statistics = ActivityStatistics(
