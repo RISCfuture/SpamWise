@@ -69,7 +69,7 @@ extension StateRecovery.Entry {
       case .rules, .senderCategoryRules, .contentRules, .contentRuleHits, .contentRuleSkips:
         String(localized: "Rules")
       case .corrections, .reviewedLabels, .undo: String(localized: "Corrections")
-      case .training, .learning: String(localized: "Learning")
+      case .training, .learning, .goodCandidates: String(localized: "Learning")
       case .records, .retries, .claims: String(localized: "Activity")
       case .contacts, .histories, .authentication:
         String(localized: "Contacts, history and trusted servers")

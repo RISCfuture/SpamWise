@@ -77,10 +77,12 @@ public struct StateSlices: Sendable {
     public static let authentication = Self(rawValue: 1 << 9)
     /// Rules that junk certain kinds of mail from one sender.
     public static let categoryRules = Self(rawValue: 1 << 10)
+    /// Kept mail that may become weak Good samples.
+    public static let goodCandidates = Self(rawValue: 1 << 11)
     /// Every part.
     public static let all: Parts = [
       .rules, .contentRules, .corrections, .learning, .undo, .contacts, .training, .audit,
-      .historyImports, .authentication, .categoryRules
+      .historyImports, .authentication, .categoryRules, .goodCandidates
     ]
     /// Bit mask of selected parts.
     public let rawValue: Int
@@ -93,5 +95,5 @@ public struct StateSlices: Sendable {
 public enum StateSlice: String, Sendable, CaseIterable {
   case policy, meta, contacts, training, learning, undo, rules, contentRules, contentRuleHits
   case contentRuleSkips, corrections, reviewedLabels, audit, records, retries, claims, histories,
-    mailHealth, authentication, senderCategoryRules
+    mailHealth, authentication, senderCategoryRules, goodCandidates
 }

@@ -75,14 +75,66 @@ struct `Stored state condition` {
 
   @Test
   func `refuses state a newer version saved without changing it`() async throws {
-    try await store.update("state.schema", default: 0) { $0 = 3 }
+    try await store.update("state.schema", default: 0) { $0 = 4 }
     await #expect(throws: StoredStateError.newerVersion) {
       try await StateRepository.condition(store)
     }
     await #expect(throws: StoredStateError.newerVersion) {
       try await StateRepository.editSettings(store) { $0.paused = true }
     }
+    #expect(try await store.read("state.schema", default: 0) == 4)
+  }
+
+  @Test
+  func `reads state saved under the previous schema and marks the store with the current one`()
+    async throws
+  {
+    try await store.update("state.schema", default: 0) { $0 = 2 }
+    _ = try await StateRepository.load(store, StateSlices())
+    #expect(try await StateRepository.condition(store) == .empty)
     #expect(try await store.read("state.schema", default: 0) == 3)
+  }
+
+  @Test
+  func `reads a learning document element by element`() throws {
+    let message = try MIMEParser().parse(Data("From: a@b.example\r\nSubject: s\r\n\r\nhello".utf8))
+    var learning = LearningState()
+    learning.recordCorrection(message: message, evidence: .init(message: message), label: .junk)
+    var object = try #require(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(learning)) as? [String: Any]
+    )
+    var samples = try #require(object["samples"] as? [[String: Any]])
+    var future = samples[0]
+    future["provenance"] = "aProvenanceFromTheFuture"
+    samples.append(future)
+    object["samples"] = samples
+    let decoded = try JSONDecoder().decode(
+      LearningState.self,
+      from: JSONSerialization.data(withJSONObject: object)
+    )
+    #expect(decoded.samples == learning.samples)
+  }
+
+  @Test
+  func `reads category rules one by one, dropping unknown categories`() async throws {
+    struct StoredRule: Codable {
+      var scope: String
+      var value: String
+      var categories: [String]
+      var updatedAt = 0.0
+    }
+    try await store.update("state.senderCategoryRules", default: [StoredRule]()) {
+      $0 = [
+        StoredRule(scope: "domain", value: "a.example", categories: ["promotion", "aNewCategory"]),
+        StoredRule(scope: "domain", value: "b.example", categories: ["aNewCategory"]),
+        StoredRule(scope: "address", value: "c@d.example", categories: ["survey"])
+      ]
+    }
+    let rules = try await StateRepository.load(store, StateSlices([.categoryRules]))
+      .senderCategoryRules
+    #expect(rules.map(\.id) == ["domain:a.example", "address:c@d.example"])
+    #expect(rules.first?.categories == [.promotion])
+    #expect(try await StateRecovery.entries(store).isEmpty)
   }
 
   @Test

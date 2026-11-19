@@ -2,7 +2,7 @@ public import Foundation
 
 extension Pipeline {
   private static let correctionSlices = StateSlices(
-    CorrectionUndo.slices.parts.union([.training, .contacts]),
+    CorrectionUndo.slices.parts.union([.training, .contacts, .goodCandidates]),
     reviewedLabels: CorrectionUndo.slices.reviewedLabels
   )
   /// The principal action recorded for a correction to `label`.
@@ -160,7 +160,8 @@ struct CorrectionRequest: Sendable {
   /// The account the message was first received in, when it was placed in another account's training folder.
   var originAccountID: String?
   /// Whether the correction records that the user cleared SpamWise's orange Review flag: it saves
-  /// no sender rule, gives its own reason and takes no mail step.
+  /// no sender rule, gives its own reason, takes no mail step, and leaves the user's latest
+  /// correction undo and the policy revision as they are.
   var clearedReviewFlag = false
   /// The category the user gave the message, replacing the model's unless the intent gives one.
   var category: MailCategory?
@@ -306,9 +307,18 @@ extension AppState {
     }
     corrections.append(example)
     corrections = Array(corrections.suffix(RetentionLimits.corrections))
-    invalidatePendingWork(
-      .corrected(scope: scope, sender: address, label: label, intent: request.intent)
+    let change = AuditEvent.Change.corrected(
+      scope: scope,
+      sender: address,
+      label: label,
+      intent: request.intent
     )
+    if request.clearedReviewFlag {
+      audit(change)
+      preservesCorrectionUndo = true
+    } else {
+      invalidatePendingWork(change)
+    }
     records[index].correctedLabel = label
     var correction = DecisionRecord(
       identity: previous.identity,
@@ -329,13 +339,15 @@ extension AppState {
     correction.correctedLabel = label
     correction.sampleID = sampleID
     correction.originAccountID = request.originAccountID
-    correctionUndo = CorrectionUndo(
-      state: before,
-      source: previous,
-      recordID: correction.id,
-      revision: revision,
-      batch: request.batch
-    )
+    if !request.clearedReviewFlag {
+      correctionUndo = CorrectionUndo(
+        state: before,
+        source: previous,
+        recordID: correction.id,
+        revision: revision,
+        batch: request.batch
+      )
+    }
     record(correction)
     recordLabel(request, for: correction, linkedSampleID: linkedSampleID, message: message)
     if let trainingKey { trainingClaims[trainingKey] = correction.id }
@@ -446,7 +458,7 @@ extension AppState {
   ) {
     let label = request.label
     let sampleID = record.sampleID ?? linkedSampleID
-    learning.discardCandidate(identityKey: record.identity.key, sampleID: sampleID)
+    goodCandidates.discard(identityKey: record.identity.key, sampleID: sampleID)
     for index in corrections.indices
     where [linkedSampleID, sampleID].contains(corrections[index].sampleID) {
       corrections[index].sampleID = sampleID

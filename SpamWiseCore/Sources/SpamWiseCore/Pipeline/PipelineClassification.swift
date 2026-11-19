@@ -202,6 +202,7 @@ extension Pipeline {
     var parts: StateSlices.Parts = []
     if !tally.isEmpty { parts.insert(.contentRules) }
     if trains || keeps { parts.insert(.learning) }
+    if keeps { parts.insert(.goodCandidates) }
     try await StateRepository.update(
       store,
       loading: StateSlices(parts, records: .only([record.id]))
@@ -218,7 +219,7 @@ extension Pipeline {
         )
       }
       if keeps {
-        state.learning.addCandidate(
+        state.rememberGoodCandidate(
           message: message,
           evidence: classification.evidence,
           identity: record.identity

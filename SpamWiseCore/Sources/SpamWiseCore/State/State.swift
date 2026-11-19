@@ -326,6 +326,8 @@ public struct AppState: Codable, Sendable, Equatable {
   public var rules: [SenderRule] = []
   /// Rules that junk certain kinds of mail from one sender or domain.
   public var senderCategoryRules: [SenderCategoryRule] = []
+  /// Kept mail that may become weak Good samples; separate from learning so remembering it never disturbs a correction's undo.
+  public var goodCandidates = GoodCandidates()
   /// User-authored header and body rules.
   public var contentRules: [ContentRule] = []
   /// Counts of winning content rules, independent of Activity retention.
@@ -370,6 +372,8 @@ public struct AppState: Codable, Sendable, Equatable {
   public var lastDigestWeek: String?
   /// Whether this transaction invalidated retries and undo that it did not load.
   var invalidatedPendingWork = false
+  /// Whether this change leaves an existing correction undo in force, as a correction the user didn't make does.
+  var preservesCorrectionUndo = false
   /// Creates empty state with default settings, which keep dry run on.
   public init() {}
   /// Decodes each field independently, using its default when absent or unreadable.
@@ -379,6 +383,7 @@ public struct AppState: Codable, Sendable, Equatable {
     settings = values.lenient(.settings, default: Settings())
     rules = values.lenient(.rules, default: [])
     senderCategoryRules = values.lenient(.senderCategoryRules, default: [])
+    goodCandidates = values.lenient(.goodCandidates, default: GoodCandidates())
     contentRules = values.lenient(.contentRules, default: [])
     contentRuleHits = values.lenient(.contentRuleHits, default: [:])
     contentRuleSkips = values.lenient(.contentRuleSkips, default: [:])
@@ -402,7 +407,8 @@ public struct AppState: Codable, Sendable, Equatable {
     lastDigestWeek = values.lenient(.lastDigestWeek, default: nil)
   }
   private enum CodingKeys: String, CodingKey {
-    case revision, settings, rules, senderCategoryRules, contentRules, contentRuleHits,
+    case revision, settings, rules, senderCategoryRules, goodCandidates, contentRules,
+      contentRuleHits,
       contentRuleSkips, trainingClaims
     case trainingObservations, trainingObservationOverflows, auditEvents, correctionUndo
     case corrections, records, retries

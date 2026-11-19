@@ -144,7 +144,7 @@ public enum HistoryRepository {
     try await StateRepository.update(
       store,
       loading: StateSlices(
-        replied.isEmpty ? [.historyImports] : [.historyImports, .learning],
+        replied.isEmpty ? [.historyImports] : [.historyImports, .learning, .goodCandidates],
         histories: .only([accountID])
       )
     ) { state in
@@ -155,7 +155,7 @@ public enum HistoryRepository {
         trustedAuthServers: trustedAuthServers
       )
       guard !replied.isEmpty else { return }
-      state.learning.promoteCandidates {
+      state.promoteGoodCandidates {
         $0.accountID == accountID && replied.contains($0.messageID)
       }
     }

@@ -31,6 +31,25 @@ public struct SenderCategoryRule: Codable, Sendable, Equatable, Identifiable {
     self.updatedAt = updatedAt
   }
 
+  /// Decodes a rule, dropping categories this version doesn't know; a rule left with none fails to decode.
+  public init(from decoder: any Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    scope = try values.decode(RuleScope.self, forKey: .scope)
+    value = try values.decode(String.self, forKey: .value).lowercased()
+    let known = try values.decode([String].self, forKey: .categories).compactMap(
+      MailCategory.init(rawValue:)
+    )
+    guard !known.isEmpty else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .categories,
+        in: values,
+        debugDescription: "No known category"
+      )
+    }
+    categories = Set(known)
+    updatedAt = try values.decode(Date.self, forKey: .updatedAt)
+  }
+
   /// The categories that the rules matching `address` junk, combined.
   public static func categories(for address: String, in rules: [Self]) -> Set<MailCategory> {
     rules.filter { $0.matches(address: address) }.reduce(into: []) { $0.formUnion($1.categories) }
@@ -49,4 +68,6 @@ public struct SenderCategoryRule: Codable, Sendable, Equatable, Identifiable {
       case .domain: return DomainResolver().domain(ofAddress: address) == value
     }
   }
+
+  private enum CodingKeys: String, CodingKey { case scope, value, categories, updatedAt }
 }

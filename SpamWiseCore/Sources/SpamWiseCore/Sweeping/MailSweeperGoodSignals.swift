@@ -15,6 +15,8 @@ extension MailSweeper {
   private static let flagLookbackSec = 15.0 * 86_400
   private static let keptAfterSec = 14.0 * 86_400
   private static let keptWindowSec = 86_400.0
+  private static let maximumKeptSpanSec = 3.0 * 86_400
+  private static let inboxStateLimit = 1000
   private static let maximumFlagCandidates = 200
 
   /**
@@ -92,25 +94,48 @@ extension MailSweeper {
       && found.contentHash == identity.contentHash
   }
 
-  /// Promotes candidates that are still in the Inbox, read, a day after their 14th, to weak Good samples.
+  /**
+   Promotes candidates whose messages are still in the Inbox, read, once 14 days have passed
+   since they arrived, to weak Good samples.
+
+   Each pass reads the received-date window from where the previous one ended to 14 days ago, at
+   most three days of it, so no message slips between passes however late its candidate was
+   remembered. A window that fills Mail's row limit doesn't advance, so the next pass reads it again.
+   */
   private func readAndKept(in account: MailAccount) async throws {
     let cutoff = now().addingTimeInterval(-Self.keptAfterSec)
     let candidates = try await StateRepository.goodCandidates(store, accountID: account.id)
-      .filter { $0.date <= cutoff }
-    guard !candidates.isEmpty,
+      .filter { $0.received <= cutoff }
+    guard !candidates.isEmpty else { return }
+    let watermarkKey = "readbefore:" + account.id
+    let watermark = try await store.read(Self.cadenceKey, default: GoodSignalCadence())
+      .last[watermarkKey]
+    let since = max(
+      watermark ?? cutoff.addingTimeInterval(-Self.keptWindowSec),
+      cutoff.addingTimeInterval(-Self.maximumKeptSpanSec)
+    )
+    guard since < cutoff,
       let states = try await source.inboxStates(
         accountID: account.id,
-        receivedSince: cutoff.addingTimeInterval(-Self.keptWindowSec),
+        receivedSince: since,
         receivedBefore: cutoff
       )
     else { return }
     let kept = Set(states.uniquelyIdentified.filter(\.isRead).map(\.messageID))
     let promotions = Set(candidates.map(\.messageID)).intersection(kept)
-    guard !promotions.isEmpty else { return }
-    _ = try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
-      state.learning.promoteCandidates {
-        $0.accountID == account.id && promotions.contains($0.messageID)
+    if !promotions.isEmpty {
+      _ = try await StateRepository.update(
+        store,
+        loading: StateSlices([.learning, .goodCandidates])
+      ) { state in
+        state.promoteGoodCandidates {
+          $0.accountID == account.id && $0.received <= cutoff && promotions.contains($0.messageID)
+        }
       }
+    }
+    guard states.count < Self.inboxStateLimit else { return }
+    try await store.update(Self.cadenceKey, default: GoodSignalCadence()) {
+      $0.last[watermarkKey] = cutoff
     }
   }
 
@@ -156,7 +181,7 @@ extension StateRepository {
 
   /// The weak Good candidates of `accountID`.
   static func goodCandidates(_ store: Store, accountID: String) async throws -> [GoodCandidate] {
-    try await load(store, StateSlices([.learning])).learning.candidates.filter {
+    try await load(store, StateSlices([.goodCandidates])).goodCandidates.entries.filter {
       $0.accountID == accountID
     }
   }

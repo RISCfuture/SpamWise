@@ -7,7 +7,9 @@ enum StatePersistence {
   /// Single-document snapshots that builds before the entity schema stored.
   private static let snapshotKeys = ["application-v1", "mail-health-v1"]
   private static let schemaKey = "state.schema"
-  private static let entitySchema = 2
+  /// The schema this version writes. Builds that know only an earlier one refuse a store marked
+  /// with it, instead of treating newer learning data as unreadable and setting it aside.
+  private static let entitySchema = 3
   private static let preparedStores = Mutex<Set<URL>>([])
 
   /**
@@ -26,12 +28,16 @@ enum StatePersistence {
   }
   /**
    Marks an unmarked store with the entity schema, first setting aside any single-document
-   snapshot it holds for recovery, since this version doesn't read that format.
+   snapshot it holds for recovery, since this version doesn't read that format. A store marked
+   with an earlier schema is read as it is and marked with this one.
    */
   private static func markSchema(_ context: ModelContext) throws {
     if let mark = try context.document(schemaKey) {
       let schema = try? JSONDecoder().decode(Int.self, from: mark)
       guard let schema, schema <= entitySchema else { throw StoredStateError.newerVersion }
+      if schema < entitySchema {
+        try context.setDocument(schemaKey, JSONEncoder().encode(entitySchema))
+      }
       return
     }
     for key in snapshotKeys {

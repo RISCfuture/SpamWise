@@ -35,6 +35,11 @@ extension StateTransaction {
       try write(state.senderCategoryRules, Self.senderCategoryRulesKey)
       changed.insert(.senderCategoryRules)
     }
+    if state.goodCandidates != baseline.goodCandidates {
+      try requireLoaded(.goodCandidates, .goodCandidates)
+      try write(state.goodCandidates, Self.goodCandidatesKey)
+      changed.insert(.goodCandidates)
+    }
     if state.learning != baseline.learning {
       try requireLoaded(.learning, .learning)
       try write(state.learning, Self.learningKey)
@@ -50,9 +55,11 @@ extension StateTransaction {
   /// Writes a replaced undo, or discards it when pending work was invalidated or what it restores changed.
   private func commitUndo(_ changed: inout Set<StateSlice>) throws {
     let replaced = state.correctionUndo != baseline.correctionUndo
-    let superseded = !changed.isDisjoint(with: [
-      .rules, .senderCategoryRules, .corrections, .learning, .reviewedLabels
-    ])
+    let superseded =
+      !state.preservesCorrectionUndo
+      && !changed.isDisjoint(with: [
+        .rules, .senderCategoryRules, .corrections, .learning, .reviewedLabels
+      ])
     guard replaced || state.invalidatedPendingWork || superseded else { return }
     if replaced && !state.invalidatedPendingWork { try requireLoaded(.undo, .undo) }
     if replaced, let undo = state.correctionUndo {

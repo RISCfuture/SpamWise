@@ -20,7 +20,7 @@ struct `First read of shared storage` {
 
   @Test
   func `says a newer version saved the data instead of starting setup`() async throws {
-    try await store.update("state.schema", default: 0) { $0 = 3 }
+    try await store.update("state.schema", default: 0) { $0 = 4 }
     let shared = await firstRead()
     #expect(MainWindowContent(shared) == .newerVersion)
     #expect(!shared.isStorageReadable)

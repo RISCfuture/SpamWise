@@ -422,25 +422,35 @@ struct `Statistical training` {
 
   @Test
   func `counts weak Good samples toward neither the minimums nor the explicit training`() throws {
-    var state = try trained()
+    var state = try trained(), candidates = GoodCandidates()
     let before = state.estimate(message: query, evidence: .init(message: query))
     let identity = MessageIdentity(accountID: "account-A", messageID: "<weak>", contentHash: "h")
     for index in 0..<60 {
       let message = try learningMessage("weekly agenda notes \(index)", id: "weak-\(index)")
       var identity = identity
       identity.messageID = "<weak-\(index)>"
-      state.addCandidate(message: message, evidence: .init(message: message), identity: identity)
+      candidates.add(
+        message: message,
+        evidence: .init(message: message),
+        identity: identity,
+        learning: state
+      )
     }
-    #expect(state.candidates.count == 60)
-    let promoted = state.promoteCandidates { _ in true }
+    #expect(candidates.entries.count == 60)
+    let promoted = candidates.promote(into: &state) { _ in true }
     #expect(promoted == state.trainingSamples.count / 4)
     let after = state.estimate(message: query, evidence: .init(message: query))
     #expect(after.trainingCount == before.trainingCount)
     #expect(state.samples.filter { $0.provenance == .weakGood }.count == promoted)
-    var sparse = LearningState()
+    var sparse = LearningState(), sparseCandidates = GoodCandidates()
     let only = try learningMessage("agenda", id: "only")
-    sparse.addCandidate(message: only, evidence: .init(message: only), identity: identity)
-    #expect(sparse.promoteCandidates { _ in true } == 0)
+    sparseCandidates.add(
+      message: only,
+      evidence: .init(message: only),
+      identity: identity,
+      learning: sparse
+    )
+    #expect(sparseCandidates.promote(into: &sparse) { _ in true } == 0)
     #expect(sparse.estimate(message: query, evidence: .init(message: query)).bayesLogOdds == nil)
   }
 
@@ -573,7 +583,7 @@ struct `Weak Good candidates` {
       message,
       identity: identity
     )
-    #expect(try await state().learning.candidates.count == (stored ? 1 : 0))
+    #expect(try await state().goodCandidates.entries.count == (stored ? 1 : 0))
   }
 
   @Test
@@ -593,17 +603,30 @@ struct `Weak Good candidates` {
       ],
       in: store
     )
-    let learning = try await state().learning
-    #expect(learning.candidates.isEmpty)
+    let saved = try await state()
+    let learning = saved.learning
+    #expect(saved.goodCandidates.entries.isEmpty)
     #expect(learning.samples.filter { $0.provenance == .weakGood }.map(\.label) == [.inbox])
+  }
+
+  @Test
+  func `keeps a correction's undo when kept mail is remembered`() async throws {
+    _ = try await pipeline().correct(envelope: envelope("filler-spam"), intent: .good)
+    let before = try await state()
+    #expect(try #require(before.correctionUndo).isAvailable(in: before))
+    _ = await pipeline().process(message, identity: identity)
+    let after = try await state()
+    #expect(after.goodCandidates.entries.count == 1)
+    #expect(after.correctionUndo == before.correctionUndo)
+    #expect(try #require(after.correctionUndo).isAvailable(in: after))
   }
 
   @Test
   func `discards a candidate when its message is corrected`() async throws {
     let record = await pipeline().process(message, identity: identity)
-    #expect(try await state().learning.candidates.count == 1)
+    #expect(try await state().goodCandidates.entries.count == 1)
     _ = try await pipeline().correct(recordID: record.id, intent: .unwantedSender)
-    #expect(try await state().learning.candidates.isEmpty)
+    #expect(try await state().goodCandidates.entries.isEmpty)
   }
 }
 

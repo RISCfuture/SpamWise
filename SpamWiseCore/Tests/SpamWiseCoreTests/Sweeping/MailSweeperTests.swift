@@ -14,6 +14,8 @@ private actor StubSweepSource: PositionalInboxSource {
   private var orangeFlags: Set<String> = []
   /// The account of each Inbox state read.
   private(set) var stateReads: [String] = []
+  /// The received-date window of each Inbox state read.
+  private(set) var stateWindows: [(since: Date, before: Date?)] = []
   private(set) var actions: [MailAction] = []
   private(set) var folderPageReads: [String: Int] = [:]
 
@@ -69,10 +71,11 @@ private actor StubSweepSource: PositionalInboxSource {
     states[accountID] = messageStates
   }
   func forgetOrangeFlags() { orangeFlags = [] }
-  func inboxStates(accountID: String, receivedSince _: Date, receivedBefore _: Date?)
+  func inboxStates(accountID: String, receivedSince: Date, receivedBefore: Date?)
     -> [InboxMessageState]?
   {
     stateReads.append(accountID)
+    stateWindows.append((receivedSince, receivedBefore))
     return states[accountID]
   }
   func recordsOrangeFlag(on identity: MessageIdentity) -> Bool {
@@ -200,8 +203,8 @@ struct `Mail sweeper` {
 
   /// Saves an enabled training set with validated baselines for `accountID`, returning its folders by intent.
   @discardableResult
-  private func savedTrainingFolders(_ accountID: String = "account") async throws
-    -> [CorrectionIntent: MailFolder]
+  private func savedTrainingFolders(_ accountID: String = "account", enabled: Bool = true)
+    async throws -> [CorrectionIntent: MailFolder]
   {
     var set = TrainingFolderSet(
       entries: TrainingFolderSet.intents.map { intent in
@@ -216,7 +219,7 @@ struct `Mail sweeper` {
         return entry
       }
     )
-    set.enabled = true
+    set.enabled = enabled
     let saved = set
     try await StateRepository.editSettings(store) {
       $0.mailOptions.trainingFolders[accountID] = saved
@@ -552,7 +555,8 @@ struct `Mail sweeper` {
     let clock = TestClock()
     let envelope = StubSweepSource.message("account", 1)
     let message = try MIMEParser().parse(envelope.raw)
-    try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
+    try await StateRepository.update(store, loading: StateSlices([.learning, .goodCandidates])) {
+      state in
       for index in 0..<8 {
         let other = try MIMEParser().parse(StubSweepSource.message("account", 10 + index).raw)
         state.learning.recordCorrection(
@@ -561,10 +565,11 @@ struct `Mail sweeper` {
           label: index.isMultiple(of: 2) ? .junk : .inbox
         )
       }
-      state.learning.addCandidate(
+      state.goodCandidates.add(
         message: message,
         evidence: .init(message: message),
         identity: envelope.identity,
+        learning: state.learning,
         date: clock.now
       )
     }
@@ -573,9 +578,9 @@ struct `Mail sweeper` {
     await source.report([copy, copy], for: "account")
     clock.advance(by: 14 * 86_400 + 3600)
     try await sweeper(source, clock: clock) { _ in .inbox }.sweep(dryRun: false, limit: 20)
-    let learning = try await StateRepository.load(store, StateSlices([.learning])).learning
-    #expect(!learning.samples.contains { $0.provenance == .weakGood })
-    #expect(learning.candidates.count == 1)
+    let saved = try await StateRepository.load(store, StateSlices([.learning, .goodCandidates]))
+    #expect(!saved.learning.samples.contains { $0.provenance == .weakGood })
+    #expect(saved.goodCandidates.entries.count == 1)
   }
 
   @Test
@@ -609,7 +614,8 @@ struct `Mail sweeper` {
     let envelope = StubSweepSource.message("account", 1)
     let message = try MIMEParser().parse(envelope.raw)
     let arrival = clock.now
-    try await StateRepository.update(store, loading: StateSlices([.learning])) { state in
+    try await StateRepository.update(store, loading: StateSlices([.learning, .goodCandidates])) {
+      state in
       for index in 0..<8 {
         let other = try MIMEParser().parse(StubSweepSource.message("account", 10 + index).raw)
         state.learning.recordCorrection(
@@ -618,10 +624,11 @@ struct `Mail sweeper` {
           label: index.isMultiple(of: 2) ? .junk : .inbox
         )
       }
-      state.learning.addCandidate(
+      state.goodCandidates.add(
         message: message,
         evidence: .init(message: message),
         identity: envelope.identity,
+        learning: state.learning,
         date: arrival
       )
     }
@@ -634,10 +641,158 @@ struct `Mail sweeper` {
     )
     clock.advance(by: 14 * 86_400 + 3600)
     try await sweeper(source, clock: clock) { _ in .inbox }.sweep(dryRun: false, limit: 20)
-    let learning = try await StateRepository.load(store, StateSlices([.learning, .corrections]))
+    let learning = try await StateRepository.load(
+      store,
+      StateSlices([.learning, .goodCandidates, .corrections])
+    )
     #expect(learning.learning.samples.contains { $0.provenance == .weakGood } == promoted)
-    #expect(learning.learning.candidates.isEmpty == promoted)
+    #expect(learning.goodCandidates.entries.isEmpty == promoted)
     #expect(learning.corrections.isEmpty)
+  }
+
+  @Test
+  func `checks every training folder for mail again before turning training on`() async throws {
+    let folders = try await savedTrainingFolders(enabled: false)
+    let folder = try #require(folders[.phishing])
+    let source = StubSweepSource([("account", [])])
+    await source.place([StubSweepSource.message("account", 1, mailbox: folder.path[1])], in: folder)
+    await #expect(throws: TrainingFolderError.notEmpty(folder: folder.displayName)) {
+      try await TrainingFolders.setEnabled(
+        true,
+        accountID: "account",
+        source: source,
+        store: store
+      )
+    }
+    #expect(
+      try await StateRepository.load(store).settings.mailOptions.trainingFolders["account"]?.enabled
+        == false
+    )
+    await source.place([], in: folder)
+    try await TrainingFolders.setEnabled(true, accountID: "account", source: source, store: store)
+  }
+
+  @Test(arguments: [true, false])
+  func `takes a copy's category from the original account's decision, claimed or not`(
+    claimed: Bool
+  ) async throws {
+    let folder = try #require(try await savedTrainingFolders("other")[.unwantedMarketing])
+    let source = StubSweepSource([("account", []), ("other", [])])
+    let original = StubSweepSource.message("account", 1)
+    var copy = original
+    copy.identity.accountID = "other"
+    copy.identity.mailbox = folder.path[1]
+    await source.place([copy], in: folder)
+    if claimed { try await goLive("account") }
+    _ = await pipeline(category: .newsletter) { _ in .review }
+      .process(original, adapter: source, forceDryRun: !claimed)
+    try await sweeper(source).sweep(dryRun: true, limit: 20)
+    let rule = try #require(
+      try await StateRepository.load(store, StateSlices([.categoryRules])).senderCategoryRules.first
+    )
+    #expect(rule.categories == [.newsletter])
+  }
+
+  /// Remembers `envelope`'s message as a candidate at `date`, after enough explicit samples that a weak one fits.
+  private func rememberCandidate(_ envelope: MailEnvelope, at date: Date) async throws {
+    let message = try MIMEParser().parse(envelope.raw)
+    try await StateRepository.update(store, loading: StateSlices([.learning, .goodCandidates])) {
+      state in
+      for index in 0..<8 {
+        let other = try MIMEParser().parse(StubSweepSource.message("account", 10 + index).raw)
+        state.learning.recordCorrection(
+          message: other,
+          evidence: .init(message: other),
+          label: index.isMultiple(of: 2) ? .junk : .inbox
+        )
+      }
+      state.goodCandidates.add(
+        message: message,
+        evidence: .init(message: message),
+        identity: envelope.identity,
+        learning: state.learning,
+        date: date
+      )
+    }
+  }
+
+  @Test
+  func `promotes a candidate classified long after its message arrived`() async throws {
+    let clock = TestClock()
+    let arrived = clock.now.addingTimeInterval(-15 * 86_400)
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(identifier: "UTC")
+    formatter.dateFormat = "EEE, d MMM yyyy HH:mm:ss Z"
+    let raw = Data(
+      "From: person@example.org\r\nSubject: Late\r\nMessage-ID: <late@example.org>\r\nDate: \(formatter.string(from: arrived))\r\n\r\nHello"
+        .utf8
+    )
+    let envelope = MailEnvelope(
+      identity: .init(
+        accountID: "account",
+        messageID: "<late@example.org>",
+        localID: 1,
+        mailbox: "Inbox",
+        contentHash: stableHash(raw)
+      ),
+      raw: raw
+    )
+    try await rememberCandidate(envelope, at: clock.now)
+    let source = StubSweepSource([("account", [])])
+    await source.report(
+      [InboxMessageState(messageID: "late@example.org", isRead: true, flagIndex: -1)],
+      for: "account"
+    )
+    clock.advance(by: 3600)
+    try await sweeper(source, clock: clock) { _ in .inbox }.sweep(dryRun: false, limit: 20)
+    let saved = try await StateRepository.load(store, StateSlices([.learning, .goodCandidates]))
+    #expect(saved.learning.samples.contains { $0.provenance == .weakGood })
+    #expect(saved.goodCandidates.entries.isEmpty)
+  }
+
+  @Test
+  func `reads each received-date window from where the previous pass ended`() async throws {
+    let clock = TestClock()
+    let envelope = StubSweepSource.message("account", 1)
+    try await rememberCandidate(envelope, at: clock.now)
+    let source = StubSweepSource([("account", [])])
+    await source.report(
+      [InboxMessageState(messageID: "account-1@example.org", isRead: false, flagIndex: -1)],
+      for: "account"
+    )
+    let sweeper = sweeper(source, clock: clock) { _ in .inbox }
+    clock.advance(by: 14 * 86_400 + 3600)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    clock.advance(by: 30 * 3600)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    let windows = await source.stateWindows
+    #expect(windows.count == 2)
+    #expect(windows[1].since == windows[0].before)
+    #expect(windows[1].before == windows[0].before?.addingTimeInterval(30 * 3600))
+  }
+
+  @Test
+  func `leaves the user's latest correction undo in force when a cleared flag is counted`()
+    async throws
+  {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    _ = try await pipeline { _ in .inbox }.correct(
+      envelope: StubSweepSource.message("account", 2),
+      intent: .good,
+      adapter: source
+    )
+    let before = try await StateRepository.load(store)
+    #expect(try #require(before.correctionUndo).isAvailable(in: before))
+    await source.report([clearedFlag()], for: "account")
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    let after = try await StateRepository.load(store)
+    #expect(after.records.contains { $0.decision.reason == .reviewFlagCleared })
+    #expect(after.correctionUndo == before.correctionUndo)
+    #expect(after.revision == before.revision)
+    #expect(try #require(after.correctionUndo).isAvailable(in: after))
   }
 
   @Test

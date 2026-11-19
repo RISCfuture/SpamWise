@@ -63,6 +63,10 @@ extension Pipeline {
       ? [] : try await MailHealthRepository.load(store).keys.filter { !$0.hasPrefix("folder:") }
     let selection = try await StateRepository.transaction(store) { transaction in
       try transaction.loadClaim(for: envelope.identity)
+      let origin =
+        trainingPlanID == nil
+        ? nil : try transaction.originAccount(of: envelope.identity, among: sweptAccounts)
+      let decided = try transaction.decidingRecord(of: envelope.identity, in: origin)
       let state = transaction.state
       var seed = DecisionRecord(
         identity: envelope.identity,
@@ -80,13 +84,9 @@ extension Pipeline {
         revision: state.revision
       )
       seed.sampleID = LearningSample.identity(for: message)
-      let claimed = state.claimedActions[envelope.identity.key].flatMap { id in
-        state.records.first { $0.id == id }
-      }
       return (
-        seed: seed, annotation: claimed?.reviewAnnotation, category: claimed?.verdict?.category,
-        origin: trainingPlanID == nil
-          ? nil : try transaction.originAccount(of: envelope.identity, among: sweptAccounts)
+        seed: seed, annotation: decided?.reviewAnnotation, category: decided?.verdict?.category,
+        origin: origin
       )
     }
     var request = CorrectionRequest(
@@ -105,6 +105,32 @@ extension Pipeline {
 }
 
 extension StateTransaction {
+  /**
+   The record that holds the action claim of the message `identity` names, or, for a copy
+   that now lives in another account, of the original in `origin`: the claim holder, else the
+   newest record that carries a verdict, because a dry run claims nothing.
+   */
+  fileprivate func decidingRecord(of identity: MessageIdentity, in origin: String?) throws
+    -> DecisionRecord?
+  {
+    guard let origin else {
+      return state.claimedActions[identity.key].flatMap { id in
+        state.records.first { $0.id == id }
+      }
+    }
+    var original = identity
+    original.accountID = origin
+    try loadClaim(for: original)
+    try load(StateSlices(records: .only(recordIDs(identityKey: original.key))))
+    if let claimed = state.claimedActions[original.key].flatMap({ id in
+      state.records.first { $0.id == id }
+    }) {
+      return claimed
+    }
+    return state.records.filter { $0.identity.key == original.key && $0.verdict != nil }
+      .max { $0.date < $1.date }
+  }
+
   /**
    The other account whose records already hold this message, if any.
 

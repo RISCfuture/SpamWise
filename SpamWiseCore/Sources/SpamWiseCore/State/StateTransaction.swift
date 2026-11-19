@@ -18,6 +18,7 @@ final class StateTransaction {
   static let contentRuleSkipsKey = "state.contentRuleSkips"
   static let authenticationKey = "state.authentication"
   static let senderCategoryRulesKey = "state.senderCategoryRules"
+  static let goodCandidatesKey = "state.goodCandidates"
   let context: ModelContext
   var state = AppState()
   /// The state as read, compared with ``state`` to find what to write.
@@ -156,10 +157,18 @@ extension StateTransaction {
       )
     }
     if newParts.contains(.categoryRules) {
-      state.senderCategoryRules = try document(
-        Self.senderCategoryRulesKey,
-        slice: .senderCategoryRules,
-        default: [SenderCategoryRule]()
+      state.senderCategoryRules =
+        try document(
+          Self.senderCategoryRulesKey,
+          slice: .senderCategoryRules,
+          default: [LenientElement<SenderCategoryRule>]()
+        ).compactMap(\.value)
+    }
+    if newParts.contains(.goodCandidates) {
+      state.goodCandidates = try document(
+        Self.goodCandidatesKey,
+        slice: .goodCandidates,
+        default: GoodCandidates()
       )
     }
     if newParts.contains(.authentication) {
@@ -171,7 +180,7 @@ extension StateTransaction {
     }
   }
   /// Decodes a document, setting aside an unreadable one for recovery and using `fallback`.
-  private func document<T: Codable>(_ key: String, slice: StateSlice, default fallback: T) throws
+  private func document<T: Decodable>(_ key: String, slice: StateSlice, default fallback: T) throws
     -> T
   {
     guard let data = try context.document(key) else { return fallback }

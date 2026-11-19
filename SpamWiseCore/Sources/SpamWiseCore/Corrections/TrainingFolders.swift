@@ -185,8 +185,8 @@ extension TrainingFolders {
   /**
    Creates an account's four training folders in Mail, if they don't exist, and saves them turned off.
 
-   Each folder is checked for being empty, so that mail already in it is never mistaken for a
-   new placement. Folders SpamWise already saved for the account keep their enabled state and
+   Each folder is checked for being empty, which the folder's status shows; turning training on
+   checks again, so that mail already in a folder is never mistaken for a new placement. Folders SpamWise already saved for the account keep their enabled state and
    validated baselines.
 
    - Throws: The source's failure to create or resolve the folders, including a name that
@@ -223,8 +223,8 @@ extension TrainingFolders {
   /**
    Turns automatic processing of an account's training folders on or off.
 
-   Turning it on first checks that every folder is empty; turning it off forgets the folders'
-   claims and observations and requires the next check.
+   Turning it on from off first checks that every folder is empty now, whatever an earlier check
+   found; turning it off forgets the folders' claims and observations.
 
    - Throws: ``TrainingFolderError/notCreated`` without a saved set, or
      ``TrainingFolderError/notEmpty(folder:)``.
@@ -240,11 +240,13 @@ extension TrainingFolders {
         .trainingFolders[accountID]
     else { throw TrainingFolderError.notCreated }
     if enabled {
-      for index in set.entries.indices where !set.entries[index].baselineValidated {
-        guard try await isEmpty(set.entries[index], source: source) else {
-          throw TrainingFolderError.notEmpty(folder: set.entries[index].folder.displayName)
+      if !set.enabled {
+        for index in set.entries.indices {
+          guard try await isEmpty(set.entries[index], source: source) else {
+            throw TrainingFolderError.notEmpty(folder: set.entries[index].folder.displayName)
+          }
+          set.entries[index].baselineValidated = true
         }
-        set.entries[index].baselineValidated = true
       }
     } else {
       for index in set.entries.indices { set.entries[index].baselineValidated = false }

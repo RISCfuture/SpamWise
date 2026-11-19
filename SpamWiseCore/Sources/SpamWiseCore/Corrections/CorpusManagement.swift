@@ -66,7 +66,10 @@ public struct ReviewedLabelCapacity: Sendable, Equatable {
 public enum CorpusManagement {
   /// The most messages one import accepts.
   public static let maximumBatch = 20
-  private static let slices = StateSlices([.corrections, .learning], reviewedLabels: .all)
+  private static let slices = StateSlices(
+    [.corrections, .learning, .goodCandidates],
+    reviewedLabels: .all
+  )
   /// Current reviewed-label usage under the shared retention policy.
   public static func capacity(store: Store) async throws -> ReviewedLabelCapacity {
     try await StateRepository.load(store, StateSlices(reviewedLabels: .all)).reviewedLabelCapacity
@@ -218,6 +221,7 @@ extension AppState {
   mutating func forgetLinkedLearning(sampleID: String) {
     corrections.removeAll { $0.sampleID == sampleID }
     learning.forget(sampleID: sampleID)
+    goodCandidates.discard(sampleID: sampleID)
   }
   fileprivate func requireImportCapacity(for samples: [ImportedSample]) throws {
     let incoming = Set(samples.map(\.sampleID))
