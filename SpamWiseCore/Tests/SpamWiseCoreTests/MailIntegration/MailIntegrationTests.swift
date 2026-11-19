@@ -595,6 +595,8 @@ func `reports the completed sweep's unreadable count until the next sweep comple
 }
 
 /// Creating the training folders against scripted folder lists and Inbox and Junk names.
+///
+/// Mail lists an account's nested mailboxes by their own names alone, so the listings hold leaves.
 private enum TrainingFolderCreation {
   static let leaves = ["Train as Spam", "Train as Phishing"]
   static let names = ScriptValue.list([
@@ -604,12 +606,15 @@ private enum TrainingFolderCreation {
   static func row(_ path: [String], account: String = "account-A") -> ScriptValue {
     .list([.string(account), .list(path.map(ScriptValue.string))])
   }
-  static func listing(_ extra: [[String]] = [], created: Bool) -> ScriptValue {
-    let created = created ? [["SpamWise"]] + leaves.map { ["SpamWise", $0] } : []
+  static func listing(created: Bool) -> ScriptValue {
+    let created = created ? leaves.map { [$0] } : []
     return .list(
-      (([["INBOX"], ["Junk"]] + extra + created).map { row($0) })
+      (([["INBOX"], ["Junk"]] + created).map { row($0) })
         + [row(["Train as Spam"], account: "account-B")]
     )
+  }
+  static func conflicts(_ names: [String] = []) -> ScriptValue {
+    .list(names.map(ScriptValue.string))
   }
   static func adapter(_ runner: StubAppleEvents) -> AppleMailAdapter {
     AppleMailAdapter(runner: runner, folderListRetryDelay: .zero)
@@ -625,14 +630,11 @@ private enum TrainingFolderCreation {
 func `creates training folders inside the named account on the interactive lane`() async throws {
   let runner = StubAppleEvents([
     .destinationNames: [TrainingFolderCreation.names],
-    .folderList: [
-      TrainingFolderCreation.listing(created: false),
-      TrainingFolderCreation.listing(created: true)
-    ],
-    .folderCreate: [.boolean(true)]
+    .folderList: [TrainingFolderCreation.listing(created: true)],
+    .folderCreate: [TrainingFolderCreation.conflicts()]
   ])
   let folders = try await TrainingFolderCreation.create(TrainingFolderCreation.adapter(runner))
-  #expect(folders.map(\.path) == TrainingFolderCreation.leaves.map { ["SpamWise", $0] })
+  #expect(folders.map(\.path) == TrainingFolderCreation.leaves.map { [$0] })
   #expect(folders.allSatisfy { $0.accountID == "account-A" })
   #expect(
     await runner.requests.contains(
@@ -648,17 +650,6 @@ func `creates training folders inside the named account on the interactive lane`
 }
 
 @Test
-func `keeps training folders that already exist without creating them again`() async throws {
-  let runner = StubAppleEvents([
-    .destinationNames: [TrainingFolderCreation.names],
-    .folderList: [TrainingFolderCreation.listing(created: true)]
-  ])
-  let folders = try await TrainingFolderCreation.create(TrainingFolderCreation.adapter(runner))
-  #expect(folders.count == TrainingFolderCreation.leaves.count)
-  #expect(await runner.requests.allSatisfy { $0.handler != .folderCreate })
-}
-
-@Test
 func `resolves training folders that Mail lists only after a re-read`() async throws {
   let runner = StubAppleEvents([
     .destinationNames: [TrainingFolderCreation.names],
@@ -667,7 +658,7 @@ func `resolves training folders that Mail lists only after a re-read`() async th
       TrainingFolderCreation.listing(created: false),
       TrainingFolderCreation.listing(created: true)
     ],
-    .folderCreate: [.boolean(true)]
+    .folderCreate: [TrainingFolderCreation.conflicts()]
   ])
   _ = try await TrainingFolderCreation.create(TrainingFolderCreation.adapter(runner))
   #expect(await runner.requests.count { $0.handler == .folderList } == 3)
@@ -678,30 +669,34 @@ func `fails when training folders never appear in Mail's folder list`() async th
   let runner = StubAppleEvents([
     .destinationNames: [TrainingFolderCreation.names],
     .folderList: [TrainingFolderCreation.listing(created: false)],
-    .folderCreate: [.boolean(true)]
+    .folderCreate: [TrainingFolderCreation.conflicts()]
   ])
   await #expect(throws: IntegrationError.folderUnresolved) {
     try await TrainingFolderCreation.create(TrainingFolderCreation.adapter(runner))
   }
 }
 
-@Test(arguments: [
-  ["Train as Spam", "Junk"], ["INBOX"], ["inbox"], ["Train as Phishing"]
-])
-func `refuses a training folder name that another mailbox or the Inbox or Junk already has`(
+@Test(arguments: [["Train as Spam", "Junk"], ["INBOX"], ["inbox"]])
+func `refuses a training folder named like the Inbox or Junk without asking Mail to create it`(
   leaves: [String]
 ) async throws {
-  let runner = StubAppleEvents([
-    .destinationNames: [TrainingFolderCreation.names],
-    .folderList: [
-      TrainingFolderCreation.listing([["Archive", "Train as Phishing"]], created: false)
-    ],
-    .folderCreate: [.boolean(true)]
-  ])
+  let runner = StubAppleEvents([.destinationNames: [TrainingFolderCreation.names]])
   await #expect(throws: IntegrationError.self) {
     try await TrainingFolderCreation.create(TrainingFolderCreation.adapter(runner), leaves)
   }
   #expect(await runner.requests.allSatisfy { $0.handler != .folderCreate })
+}
+
+@Test
+func `refuses a training folder name that a mailbox outside the parent already has`() async throws {
+  let runner = StubAppleEvents([
+    .destinationNames: [TrainingFolderCreation.names],
+    .folderCreate: [TrainingFolderCreation.conflicts(["Train as Phishing"])]
+  ])
+  await #expect(throws: IntegrationError.folderNameInUse("Train as Phishing")) {
+    try await TrainingFolderCreation.create(TrainingFolderCreation.adapter(runner))
+  }
+  #expect(await runner.requests.allSatisfy { $0.handler != .folderList })
 }
 
 @Test

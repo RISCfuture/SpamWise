@@ -110,17 +110,17 @@ struct CategoryPreferencesScreen {
 struct TrainingSetupScreen {
   let app: XCUIApplication
 
-  /// Waits for the step to offer creating folders for an account.
-  func waitForCreationOffer() -> Bool {
-    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'training.create.'"))
-      .firstMatch.waitForExistence(timeout: UITestTiming.transition)
-  }
-
   static func waitForLanding(in app: XCUIApplication) -> Self {
     XCTAssertTrue(
       app.staticTexts["setup.training"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
+  }
+
+  /// Waits for the step to offer creating folders for an account.
+  func waitForCreationOffer() -> Bool {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'training.create.'"))
+      .firstMatch.waitForExistence(timeout: UITestTiming.transition)
   }
 
   func continueSetup() -> FinishSetupScreen {

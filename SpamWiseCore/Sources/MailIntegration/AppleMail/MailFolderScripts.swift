@@ -95,18 +95,59 @@ extension MailScripts {
             return rows
         end timeout
     end \(MailHandler.inboxStates.rawValue)
+    on boxesNamed(boxes, leafName, depth)
+        set found to {}
+        if (count of boxes) is 0 then return found
+        if depth ≥ \(maximumFolderDepth) then error "Mailbox nesting limit" number \
+    \(MailScriptError.folderLimit.rawValue)
+        tell application "Mail"
+            repeat with b in boxes
+                ignoring case
+                    if (name of b) is leafName then set end of found to contents of b
+                end ignoring
+                set found to found & my boxesNamed(mailboxes of b, leafName, depth + 1)
+            end repeat
+        end tell
+        return found
+    end boxesNamed
+    on isTrainingBox(b, leafName, parentName)
+        tell application "Mail"
+            considering case
+                if (name of b) is not leafName then return false
+                try
+                    return (name of container of b) is parentName
+                on error
+                    return false
+                end try
+            end considering
+        end tell
+    end isTrainingBox
     on \(MailHandler.folderCreate.rawValue)(accountID, parentName, leafNames)
         with timeout of \(creationTimeoutSeconds) seconds
             set targetAccount to my accountByID(accountID)
+            tell application "Mail" to set boxes to mailboxes of targetAccount
+            set conflicts to {}
+            set missingNames to {}
+            repeat with leafName in leafNames
+                set leafText to contents of leafName
+                set matches to my boxesNamed(boxes, leafText, 0)
+                if (count of matches) is 0 then
+                    set end of missingNames to leafText
+                else if (count of matches) is not 1 or ¬
+                    not my isTrainingBox(item 1 of matches, leafText, parentName) then
+                    set end of conflicts to leafText
+                end if
+            end repeat
+            if conflicts is not {} then return conflicts
             tell application "Mail"
                 tell targetAccount
-                    repeat with leafName in leafNames
+                    repeat with leafText in missingNames
                         make new mailbox with properties {name:parentName & "/" & (contents of \
-    leafName)}
+    leafText)}
                     end repeat
                 end tell
             end tell
-            return true
+            return {}
         end timeout
     end \(MailHandler.folderCreate.rawValue)
     """
