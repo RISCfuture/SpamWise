@@ -5,34 +5,42 @@
 <nav aria-label="Help topics"><h2>Get started</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="how-decisions-are-made.html">How decisions are made</a></li><li><a href="filtering-strength.html">Filtering strength</a></li><li><a href="what-data-is-sent.html">What data is sent</a></li></ul><h2>Everyday use</h2><ul><li><a href="activity.html">Using Activity</a></li><li><a href="correcting-mistakes.html" aria-current="page">Correcting mistakes</a></li><li><a href="review-junk.html">Reviewing Junk</a></li><li><a href="notifications.html">Notifications and the Review digest</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="shortcuts.html">Shortcuts</a></li></ul><h2>Rules and learning</h2><ul><li><a href="rules.html">Sender and content rules</a></li><li><a href="folders.html">Folders</a></li><li><a href="reviewed-messages-and-learning.html">Reviewed messages and learning</a></li></ul><h2>Accounts and data</h2><ul><li><a href="imap-connection.html">Connecting with IMAP</a></li><li><a href="backup-and-restore.html">Backup and restore</a></li><li><a href="updating-and-removing.html">Updating and removing SpamWise</a></li><li><a href="troubleshooting-mail-integration.html">Troubleshooting Mail integration</a></li></ul></nav>
 <main><a name="correcting-mistakes" id="correcting-mistakes"></a><h1>Correcting mistakes</h1>
 <h2><a name="in-activity" id="in-activity"></a>Correct a message in Activity</h2>
-<p>Select the message in Activity, then choose one of these from the Filtering menu, or Control-click the message:</p>
+<p>Select the message in Activity, then choose one of these from the Filtering menu, or Control-click the message. Each says what you want from the sender or the message:</p>
 <ul>
 <li>Mark as Good (Option-Command-G) moves the message to Inbox. Once Mail confirms the move, SpamWise also clears Mail’s own junk mark on it, so Mail no longer shows it as junk.</li>
-<li>Mark as Junk (Option-Command-J) moves it to the account’s Junk mailbox.</li>
-<li>Mark for Review (Option-Command-R) returns it to Inbox with the Review mark.</li>
+<li>Mark as Unwanted Sender (Option-Command-B) moves it to Junk and blocks the sender: nothing from them, ever. Use it for mail that isn’t spam, such as a list you didn’t mean to join.</li>
+<li>Mark as Unwanted Marketing moves it to Junk and junks the same kind of mail from that sender, such as promotions, while their order confirmations and other mail still arrive.</li>
+<li>Mark as Spam (Option-Command-J) moves it to Junk and teaches SpamWise that mail like it is spam.</li>
+<li>Mark as Phishing moves it to Junk and teaches SpamWise that mail like it is trying to trick you.</li>
 </ul>
-<p>You can also use the Good, Junk and Review buttons under Correct this decision in the inspector. SpamWise saves your correction first, then asks Mail to move the message. If the move fails, the correction stays saved, and the inspector’s Outcome shows what happened in Mail. For Mark as Good, the inspector also shows whether Mail’s junk mark was cleared; Mark as Junk never adds that mark. A message without a sender address can’t be corrected; move it in Mail instead.</p>
+<p>The inspector has the same five buttons under Correct this decision: Good, then Unwanted Sender and Unwanted Marketing, then Spam and Phishing. SpamWise saves your correction first, then asks Mail to move the message. If the move fails, the correction stays saved, and the inspector’s Outcome shows what happened in Mail. For Mark as Good, the inspector also shows whether Mail’s junk mark was cleared; the other corrections never add that mark. A message without a sender address can’t be corrected; move it in Mail instead.</p>
 <h2><a name="what-it-remembers" id="what-it-remembers"></a>What a correction remembers</h2>
 <ul>
-<li>Mark as Good creates an Allow rule for the sender’s address, and Mark as Junk creates a Block rule. A new correction replaces the earlier rule for that address.</li>
-<li>Mark for Review removes the sender’s address rule. A rule for the sender’s domain stays in force.</li>
-<li>Each correction is also kept as an example for your provider and for learning. See <a href="reviewed-messages-and-learning.html">Reviewed messages and learning</a>.</li>
+<li>Good creates an Allow rule for the sender’s address. If you have a category rule for the sender, SpamWise saves no Allow rule, so the category rule stays; it only removes a Block rule for the address.</li>
+<li>Unwanted Sender creates a Block rule for the sender’s address and removes the sender’s category rules. It teaches SpamWise nothing else: the message isn’t kept as an example and doesn’t change what SpamWise learns.</li>
+<li>Unwanted Marketing saves a category rule for the sender’s domain and the kind of mail the message is. The rule junks only that kind of mail, so the sender’s other mail is decided as usual. When SpamWise has verified the sender, it also removes the sender’s Allow and Block rules, so each message is decided on its own. It teaches SpamWise nothing else. See <a href="rules.html#category-rules">Category rules</a>.</li>
+<li>Spam creates a Block rule for the sender’s address only when SpamWise has verified the sender, and teaches SpamWise that mail like it is spam.</li>
+<li>Phishing never creates a rule for the sender, because phishing often comes from services that also send you real mail. It teaches SpamWise that mail like it is phishing.</li>
+<li>No correction creates a rule for your own address.</li>
+<li>A new correction replaces the earlier rule for the same address. Good, Spam and Phishing are also kept as examples for your provider and for learning; see <a href="reviewed-messages-and-learning.html">Reviewed messages and learning</a>. Unwanted Sender and Unwanted Marketing say what you want from a sender, so Statistics counts them apart from decisions you changed.</li>
 </ul>
-<p>If SpamWise couldn’t verify that a message really came from its sender, it asks before blocking, because blocking a forged address also sends the real sender’s mail to Junk. Choose Block Sender Anyway, Mark as Scam to move the message to Junk without a rule for the sender, or Cancel. If a domain rule still decides the sender’s mail against your correction, SpamWise says so; choose Keep Rule or Remove Rule.</p>
+<p>If SpamWise couldn’t verify that a message really came from its sender, Mark as Unwanted Sender asks before blocking, because blocking a forged address also sends the real sender’s mail to Junk. Choose Block Sender Anyway, Report as Phishing to move the message to Junk without a rule for the sender, or Cancel. Mark as Unwanted Marketing asks the same way; choose Continue or Cancel. Spam and Phishing never block an unverified sender, so they don’t ask. If a rule for the sender’s address or domain still decides the sender’s mail against your correction, SpamWise says so; choose Keep Rule or Remove Rule.</p>
 <p>When the message is a kind of mail you can choose for in Mail Choices, such as a store promotion, SpamWise may ask whether to do the same for all of that kind. Choose Just This Sender, or Keep All in Inbox, Flag All for Review or Move All to Junk.</p>
 <h2><a name="correct-domain" id="correct-domain"></a>Correct a whole domain</h2>
-<p>To allow or block every sender at a domain, choose Correct Entire Domain… in the inspector, then Allow This Domain or Block This Domain. For domains many people share, such as large mail providers, SpamWise asks first, because the rule would also apply to unrelated people. A rule for an address still wins over a rule for its domain.</p>
+<p>To allow or block every sender at a domain, choose Correct Entire Domain… in the inspector, then Allow Entire Domain or Block Entire Domain. Allow Entire Domain also removes that domain’s category rule. For domains many people share, such as large mail providers, SpamWise asks first, because the rule would also apply to unrelated people. A rule for an address still wins over a rule for its domain.</p>
 <h2><a name="in-mail" id="in-mail"></a>Correct messages selected in Mail</h2>
-<p>Select one or more messages in Mail. Then, in the SpamWise menu bar menu, under Selected messages in Mail, choose Mark as Good, Mark as Junk or Mark for Review, or choose Correct Senders’ Domains → Allow Senders’ Domains or Block Senders’ Domains. The menu shows progress; choose Show Correction Results… for details. If some senders can’t be verified, choose Confirm Unverified Senders…, then Block All or Skip Unverified Senders. These corrections also remove SpamWise’s orange Review mark.</p>
+<p>Select one or more messages in Mail. Then, in the SpamWise menu bar menu, under Selected messages in Mail, choose Mark as Good, Mark as Unwanted Sender, Mark as Unwanted Marketing, Mark as Spam or Mark as Phishing, or choose Correct Senders’ Domains → Allow Senders’ Domains or Block Senders’ Domains. The menu shows progress; choose Show Correction Results… for details. If some senders can’t be verified, choose Confirm Unverified Senders…, then Block All (Continue for All for Unwanted Marketing) or Skip Unverified Senders. These corrections also remove SpamWise’s orange Review mark.</p>
 <p>The menu bar commands have no keyboard shortcuts. To correct the message selected in Mail with a key:</p>
 
 <ol>
 <li>Open the Shortcuts app and create a shortcut.</li>
-<li>Add SpamWise’s Correct Selected Mail action and set its Label to Good, Junk or Review.</li>
+<li>Add SpamWise’s Correct Selected Mail action and set its Correction to Good, Unwanted Sender, Unwanted Marketing, Spam or Phishing.</li>
 <li>Open Shortcut Details, choose Add Keyboard Shortcut and press the keys you want, such as Control-Option-J.</li>
 </ol>
-<p>Make one shortcut for each label you use. The keys work in any app, including Mail, and correct the one message selected in Mail.</p>
+<p>Make one shortcut for each correction you use. The keys work in any app, including Mail, and correct the one message selected in Mail.</p>
 
+<h2><a name="from-any-device" id="from-any-device"></a>Correct from any device</h2>
+<p>Drag mail into one of SpamWise’s “Train as …” folders on your iPhone, iPad or Mac, and SpamWise applies the matching correction the next time it checks. See <a href="folders.html#training-folders">Train SpamWise from any device</a>.</p>
 <h2><a name="move-in-mail" id="move-in-mail"></a>Take a message out of Junk in Mail</h2>
 <p>If SpamWise moved a message to Junk and you move it back to Inbox in Mail, or choose Not Junk, SpamWise treats it as marked Good the next time it checks your Inbox: it allows the sender, learns from the message and clears Mail’s junk mark if the message still has one. This works the same with an IMAP connection and any mail app. It doesn’t happen:</p>
 <ul>
@@ -41,6 +49,8 @@
 <li>for mail SpamWise didn’t move to Junk, or that you already corrected.</li>
 </ul>
 <p>This correction never moves mail. If you’ve moved the message again by the time SpamWise looks, it stays where you put it, and Activity shows that the correction’s mail action didn’t happen.</p>
+<h2><a name="clear-review-flag" id="clear-review-flag"></a>Clear a Review flag</h2>
+<p>If SpamWise flagged a message for Review with an orange flag and you clear the flag while the message stays in Inbox, SpamWise treats it as marked Good. It checks about once an hour, with Apple Mail, and learns from the message without saving a rule for the sender. This applies only to the orange flag treatment, not to an orange background, because backgrounds don’t sync between devices. Mail you didn’t flag through SpamWise doesn’t count.</p>
 <h2><a name="undo-correction" id="undo-correction"></a>Undo a correction</h2>
 <p>To undo your latest correction’s rules and learning, select that message and choose Undo Latest Correction… in the inspector, then Undo Rules and Learning. When you corrected several messages selected in Mail at once, the undo covers all of them. Mail doesn’t move, so move the message yourself if needed. Undo isn’t available once you’ve made later changes, including saving the API key of the provider you use.</p>
 <h2><a name="classify-again" id="classify-again"></a>Classify a message again</h2>

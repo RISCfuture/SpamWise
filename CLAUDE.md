@@ -11,7 +11,8 @@ those record later owner decisions. `TODO.md` is the single status source. Branc
   moves, Review annotations (orange flag or background), optional read status after a
   confirmed Junk move, and clearing Mail's own junk mark (IMAP's `$Junk` and `Junk`
   keywords) after a Good correction's confirmed move to Inbox. SpamWise never sets a junk
-  mark.
+  mark. Creating its own training mailboxes when asked is a setup step, not a mail
+  action, and SpamWise never moves mail across accounts.
 - Persist the decision and an at-most-once action claim before dispatching; never retry
   a dispatched action automatically.
 - Fail open: errors leave mail untouched and record unknown or failed outcomes. Messages
@@ -19,10 +20,21 @@ those record later owner decisions. `TODO.md` is the single status source. Branc
 - Dry run is on by default. Leaving it needs explicit confirmation after a read-only
   check that each account's Inbox and Junk roles resolve uniquely; live moves are
   verified afterward.
-- Precedence: address rule > domain rule > content rules > Contacts/history. Block rules
-  always apply; Allow rules and relationship gates apply only with trusted, aligned
-  authentication from the account's configured receiving servers, and are otherwise
-  model evidence. A correction replaces the same-scope rule; domain scope is explicit.
+- Precedence: address rule > domain rule > content rules > sender category rule >
+  Contacts/history. Block rules always apply; Allow rules and relationship gates apply
+  only with trusted, aligned authentication from the account's configured receiving
+  servers, and are otherwise model evidence. A sender category rule is Junk-only and
+  junks only its categories. A correction replaces the same-scope rule; domain scope is
+  explicit.
+- Corrections: the user's intent (Good, Unwanted Sender, Unwanted Marketing, Spam,
+  Phishing) decides the rule, statistics and threat label. Unwanted Sender and Unwanted
+  Marketing act only through rules and teach nothing. Spam blocks only verified senders,
+  Phishing never saves a sender rule, and no intent saves a rule for the user's own
+  address. Training folders (four "Train as …" folders under a `SpamWise` parent, Apple
+  Mail only) are read only inside Mail accounts and must be empty when enabled; there is
+  no Good folder, because dragging junked mail to the Inbox means Good. Weak Good
+  samples (replies, mail read and kept 14 days) never become prompt examples or count
+  toward learning minimums.
 - No silent provider fallback. Cloud classification needs per-provider mail-sharing
   consent; local mode blocks every outbound provider and evidence lookup.
 - Never read Mail's databases or request Full Disk Access. Default logs contain no keys

@@ -44,7 +44,16 @@
 </ol>
 <p>Un libellé que vous avez créé vous-même n’est pas le Spam de Gmail, même s’il s’appelle Spam. Si le dossier [Gmail] ne contient pas de boîte Spam, Gmail la masque à Mail : sur le site web de Gmail, ouvrez Paramètres → Voir tous les paramètres → Libellés et activez Afficher dans IMAP pour Spam. Mail l’affiche la prochaine fois qu’il vérifie le compte. Les messages déjà présents dans l’ancien libellé y restent.</p>
 <h2><a name="mail-moved-it" id="mail-moved-it"></a>Mail a marqué ou déplacé un message lui-même</h2>
-<p>Si un message porte la marque de courrier indésirable de Mail, ou se trouve dans Indésirables sans qu’Activité montre que SpamWise l’a déplacé, c’est le filtre de courrier indésirable de Mail ou votre serveur de messagerie. Dans Vérifier les indésirables, SpamWise indique « SpamWise n’a pas placé ce message dans les indésirables. Un autre filtre ou le serveur de messagerie l’a fait. » Pour laisser SpamWise faire le tri, désactivez le filtre de Mail ; consultez <a href="getting-started.html#mail-junk-filter">Le filtre de courrier indésirable de Mail</a>. Sortir un tel message des indésirables n’apprend rien à SpamWise ; pour autoriser son expéditeur, choisissez Marquer comme légitime et restaurer dans Vérifier les indésirables.</p>
+<p>Si un message porte la marque de courrier indésirable de Mail, ou se trouve dans Indésirables sans qu’Activité montre que SpamWise l’a déplacé, c’est le filtre de courrier indésirable de Mail ou votre serveur de messagerie. Dans Vérifier les indésirables, SpamWise indique « SpamWise n’a pas placé ce message dans les indésirables. Un autre filtre ou le serveur de messagerie l’a fait. » Pour laisser SpamWise faire le tri, désactivez le filtre de Mail ; consultez <a href="getting-started.html#mail-junk-filter">Le filtre de courrier indésirable de Mail</a>. Sortir un tel message des indésirables n’apprend rien à SpamWise, et SpamWise le classe à neuf comme un nouveau message ; pour autoriser son expéditeur, choisissez Marquer comme légitime et restaurer dans Vérifier les indésirables.</p>
+<h2><a name="training-folder-problems" id="training-folder-problems"></a>Un dossier d’entraînement ne fonctionne pas</h2>
+<p>Dans Réglages → Comptes, choisissez Configurer les dossiers… et consultez l’état de chaque dossier sous Entraîner depuis n’importe quel appareil.</p>
+<ul>
+<li><strong>Non vide.</strong> Un dossier doit être vide au moment où vous activez Apprendre de ces dossiers. Déplacez d’abord ses messages ailleurs dans Mail.</li>
+<li><strong>Absent de Mail.</strong> Vous avez renommé ou supprimé le dossier. Choisissez Créer les dossiers manquants…. SpamWise cesse de lire un dossier absent plutôt que de deviner.</li>
+<li><strong>La création des dossiers a échoué.</strong> Le nom d’un dossier ne peut pas correspondre à la boîte de réception, aux indésirables ou à une autre boîte du compte. Lisez le message, puis réessayez avec Mail ouvert.</li>
+<li><strong>Le message reste dans le dossier.</strong> La simulation est activée. Une fois qu’elle est désactivée, SpamWise déplace le message.</li>
+<li><strong>Le dossier est Sur mon Mac, ou vous utilisez IMAP.</strong> SpamWise ne lit que les dossiers d’entraînement qu’il a créés dans un compte Mail, et uniquement avec Apple Mail.</li>
+</ul>
 <h2><a name="restore-message" id="restore-message"></a>Restaurer un message</h2>
 <p>SpamWise ne supprime jamais de message. Tout ce qu’il a déplacé se trouve dans la boîte des indésirables du compte.</p>
 <ul>

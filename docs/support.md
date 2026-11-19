@@ -62,12 +62,30 @@ not required. See [Mail compatibility](mail-compatibility.md).
 
 Use the Filtering menu or the inspector in Activity, or the menu bar commands for
 messages selected in Mail; a Correct Selected Mail shortcut in Shortcuts can do the
-same from a key while Mail is in front. Ordinary corrections create address rules.
-Choose domain scope explicitly when you intend to affect a whole domain. When
-SpamWise can't verify a sender, it asks before blocking the address, because the From
-address may be forged. Address rules take precedence over domain rules and
-relationship trust. A saved correction can remain in effect even if its mail action
-fails; check the displayed action outcome.
+same from a key while Mail is in front. A correction names what you want: Good,
+Unwanted Sender (block the address), Unwanted Marketing (junk that kind of mail from
+the sender, such as promotions, and keep the rest), Spam or Phishing. Good,
+Unwanted Sender and Spam create address rules, Spam only for a verified sender;
+Phishing never creates a sender rule, and no correction creates a rule for your own
+address. Choose domain scope explicitly when you intend to affect a whole domain. When
+SpamWise can't verify a sender, it asks before blocking the address or junking a
+kind of its mail, because the From address may be forged. Address rules take
+precedence over domain rules, content rules, sender category rules and relationship
+trust. A saved correction can remain in effect even if its mail action fails; check
+the displayed action outcome.
+
+With Apple Mail, SpamWise can create four training folders per account, inside a
+SpamWise folder: Train as Unwanted Sender, Unwanted Marketing, Spam and Phishing.
+Drag mail into one on any device and SpamWise applies that correction on its next
+check; there is no Good folder, because dragging mail SpamWise junked back to the
+Inbox means Good. The folders must be empty when you turn on learning, and
+SpamWise reads only folders it created inside Mail accounts, never one On My Mac. A
+message dragged into another account's folder still teaches SpamWise, which moves it
+only within that account and never across accounts. Clearing SpamWise's orange
+Review flag while the message stays in the Inbox also counts as Good. Replies and mail
+you read and keep for 14 days are weak Good samples, a tenth of a correction. Mail a
+server filter put in Junk that you drag to the Inbox yourself is classified as new
+mail.
 
 If you move a message SpamWise put in Junk back to the Inbox in Mail, or choose Not
 Junk, SpamWise treats it as marked Good on its next check and allows the sender. That

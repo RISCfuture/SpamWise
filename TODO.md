@@ -265,7 +265,8 @@ creating separate completion criteria for the same work.
 
 - [ ] **SS-04 — Correct selected mail without leaving Mail.** Match SpamSieve's
   [menu-bar/Dock commands and keyboard shortcuts](https://c-command.com/spamsieve/help/train-as-good-spam)
-  with accessible Good/Junk/Review actions for selected Mail messages, including
+  with accessible actions for the five correction intents (Good, Unwanted Sender,
+  Unwanted Marketing, Spam, Phishing) on selected Mail messages, including
   messages absent from Activity. Support bounded multi-selection with a per-message
   result summary. Preserve account identity, explicit domain scope, latest-rule
   precedence, and separate training success from move failure. Verify the entire
@@ -278,7 +279,7 @@ creating separate completion criteria for the same work.
   - [x] Offer explicit domain scope for selected-message corrections.
   - [x] Reject a new selected-message correction while one runs; automatic sweeps don't block user corrections.
   - [ ] Overlap or batch post-move verification; moves still settle one at a time.
-  - [ ] Verify a Shortcuts keyboard shortcut for Correct Selected Mail while Mail is frontmost live. Good and Review corrections, multi-message selections and the shortcut run from Shortcuts passed live.
+  - [ ] Verify a Shortcuts keyboard shortcut for Correct Selected Mail while Mail is frontmost live, and each of the five intents on selected generated mail. Earlier Good and Review corrections, multi-message selections and the shortcut run from Shortcuts passed live.
   - [x] Check at runtime whether Preview and Correct Selected Mail, which declare `.foreground`, bring SpamWise forward: both do, and SpamWise stays in front. Shortcuts asks once to allow the app's actions and its output.
 
 - [ ] **SS-05 — Demonstrate quality and performance against SpamSieve.** Use its
@@ -330,16 +331,25 @@ creating separate completion criteria for the same work.
 
 - [ ] **SS-08 — Train through Mail.app's synchronized folders.** Match
   SpamSieve's [dedicated training mailboxes](https://c-command.com/spamsieve/help/drone-setup-and-remote)
-  with explicitly configured, account-scoped Good/Junk training folders read through
-  Mail.app. Folder placements may synchronize from another device without requiring
-  integration with its mail client. Process each deliberate placement once,
-  save the correction before moving it to the
-  intended Inbox/Junk destination, and reconcile reconnects and duplicate deliveries.
-  Ordinary Junk moves and server classifications must not count as user training.
-  Test from a second device and preserve failures for review.
+  with four intent folders, "Train as Unwanted Sender", "Train as Unwanted Marketing",
+  "Train as Spam" and "Train as Phishing", under a `SpamWise` folder in each Mail
+  account. SpamWise creates them on request, from Settings or a setup step, and reads
+  only the folders it resolved inside a Mail account. Folder placements may synchronize
+  from another device without requiring integration with its mail client. Process each
+  deliberate placement once as the correction its folder names, save the correction
+  before moving the message to Junk, and reconcile reconnects and duplicate
+  deliveries. There is no Good folder: dragging mail SpamWise junked back to the Inbox
+  is Good. Ordinary Junk moves and server classifications must not count as user
+  training. Test from a second device and preserve failures for review.
   - [x] Implement dedicated-folder baseline, atomic training claims and retained failures.
   - [x] Move a placement trained during dry run once filtering goes live, only while its correction stands (not undone or corrected again). A complete traversal releases claims it no longer finds, and a folder over 5,000 messages completes with a noted limit.
-  - [ ] Verify deliberate placement from a second device and reconnect behavior.
+  - [x] Create the four folders through Mail on request, refusing a name that matches the account's Inbox, Junk or another mailbox, and require each to be empty when learning is enabled.
+  - [x] Treat a placement in another account's folder as a correction that moves the message only within the account where it now is, never across accounts.
+  - [x] Treat clearing SpamWise's orange Review flag on a message left in the Inbox as Good, checked hourly, and learn weak Good samples from replies and mail read and kept for 14 days.
+  - [ ] On a signed build, create the folders on one iCloud and one Gmail account.
+  - [ ] From an iPhone, place one generated `[SpamWise Probe]` message into each of the four folders and verify each correction, rule and destination independently.
+  - [ ] From an iPhone, drag one generated probe SpamWise junked back to the Inbox, clear the Review flag of another, and place a probe into the other account's folder; verify each result and reconnect behavior, then clean up the probes.
+  - [ ] Known limit: mail a server filter put in Junk and the user drags to the Inbox looks new to SpamWise and is classified fresh; it is not learned as a rescue.
 
 - [ ] **SS-09 — Select accounts and folders to filter, and refilter deliberately.**
   SpamSieve [filters selected non-Inbox mailboxes](https://c-command.com/spamsieve/help/filter-spam-messages-in)
@@ -395,6 +405,7 @@ creating separate completion criteria for the same work.
   - [x] Date and account selection, daily decision totals, reviewed-disagreement counts, unresolved Review, action failures, cost and JSON export.
   - [x] Chart daily counts per account, labeled by account name.
   - [x] Show the exact one-sided 95% Clopper-Pearson upper bound next to reviewed mistakes.
+  - [x] Count Unwanted Sender and Unwanted Marketing corrections as sender preferences you set, apart from reviewed mistakes.
 - [ ] **SS-14 — Provide restrained notifications and review prioritization.**
   SpamSieve offers [good-mail and uncertain-spam notifications](https://c-command.com/spamsieve/help/notification-center-sho),
   [uncertainty thresholds](https://c-command.com/spamsieve/help/uncertain-spam-messages)
@@ -467,6 +478,7 @@ creating separate completion criteria for the same work.
   - [x] Implement documented App Intents and durable UUID replay protection.
   - [x] Execute the status intent through AppIntentsTesting on a signed build after correcting a stale installed-app registration; see [automation](docs/automation.md).
   - [x] Verify native preview/correction parameter binding, durable replay, retained rules after denied actions, and redacted diagnostics export against one signed fixture process. These checks use synthetic mail and a mock classifier; real selected-mail acceptance remains SS-04.
+  - [x] Correct Selected Mail takes the five correction intents and asks for confirmation of an unverified sender for Unwanted Sender and Unwanted Marketing.
   - [x] Run a saved status shortcut in the editor, through the Shortcuts CLI and through its AppleScript bridge, with an explicit **Stop and Output** action.
 
 - [ ] **SS-20 — Finish maintainable distribution and lifecycle support.** SpamSieve

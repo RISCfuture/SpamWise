@@ -1,24 +1,40 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Carpetas — Ayuda de SpamWise</title><meta name="description" content="Filtra el correo de otras carpetas o enseña a SpamWise con carpetas que llenas tú.">
+<title>Carpetas — Ayuda de SpamWise</title><meta name="description" content="Filtra el correo de otras carpetas o enseña a SpamWise desde cualquier dispositivo con carpetas de entrenamiento.">
 <link rel="stylesheet" href="help.css"></head><body>
 <nav aria-label="Temas de ayuda"><h2>Primeros pasos</h2><ul><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="how-decisions-are-made.html">Cómo se toman las decisiones</a></li><li><a href="filtering-strength.html">Intensidad del filtrado</a></li><li><a href="what-data-is-sent.html">Qué datos se envían</a></li></ul><h2>Uso diario</h2><ul><li><a href="activity.html">Usar Actividad</a></li><li><a href="correcting-mistakes.html">Corregir errores</a></li><li><a href="review-junk.html">Revisar el correo no deseado</a></li><li><a href="notifications.html">Notificaciones y resumen de mensajes para revisar</a></li><li><a href="statistics.html">Estadísticas</a></li><li><a href="shortcuts.html">Atajos</a></li></ul><h2>Reglas y aprendizaje</h2><ul><li><a href="rules.html">Reglas de remitente y de contenido</a></li><li><a href="folders.html" aria-current="page">Carpetas</a></li><li><a href="reviewed-messages-and-learning.html">Mensajes revisados y aprendizaje</a></li></ul><h2>Cuentas y datos</h2><ul><li><a href="imap-connection.html">Conectar por IMAP</a></li><li><a href="backup-and-restore.html">Copia de seguridad y restauración</a></li><li><a href="updating-and-removing.html">Actualizar y desinstalar SpamWise</a></li><li><a href="troubleshooting-mail-integration.html">Resolver problemas de integración con Mail</a></li></ul></nav>
 <main><a name="folders" id="folders"></a><h1>Carpetas</h1>
-<p>Además de la Entrada de cada cuenta, SpamWise puede filtrar otras carpetas y aprender de carpetas que llenas tú. En Ajustes → Cuentas, en Carpetas, elige Configurar carpetas….</p>
+<p>Además de la Entrada de cada cuenta, SpamWise puede filtrar otras carpetas y crear carpetas a las que arrastras correo desde cualquier dispositivo para enseñarle. En Ajustes → Cuentas, en Carpetas, elige Configurar carpetas….</p>
 <h2><a name="filter-folder" id="filter-folder"></a>Filtrar otra carpeta</h2>
 <ol>
 <li>Elige la carpeta en el menú Carpeta. Si no aparece, elige Actualizar carpetas.</li>
-<li>Ajusta Propósito a Filtrar correo nuevo y elige una fecha en Filtrar el correo recibido a partir del.</li>
+<li>Elige una fecha en Filtrar el correo recibido a partir del.</li>
 <li>Activa Procesar esta carpeta automáticamente y elige Guardar plan.</li>
 </ol>
 <p>Para ver antes qué decidiría SpamWise, elige Previsualizar esta página. Una vista previa comprueba 20 mensajes cada vez y no mueve nada; cambia la página de vista previa para ver mensajes posteriores.</p>
-<h2><a name="training-folders" id="training-folders"></a>Enseñar a SpamWise con carpetas de aprendizaje</h2>
+<h2><a name="training-folders" id="training-folders"></a>Entrenar a SpamWise desde cualquier dispositivo</h2>
+<p>SpamWise puede crear cuatro carpetas de entrenamiento en cada cuenta de Apple Mail, dentro de una carpeta SpamWise:</p>
+<ul>
+<li>Entrenar como remitente no deseado: nada de este remitente, nunca.</li>
+<li>Entrenar como marketing no deseado: conserva al remitente, pero envía a No deseado este tipo de correo suyo.</li>
+<li>Entrenar como spam: correo masivo no deseado de alguien que no conoces.</li>
+<li>Entrenar como phishing: correo que intenta engañarte.</li>
+</ul>
+<p>No hay carpeta para el correo deseado. Para marcar como deseado un mensaje que SpamWise movió a No deseado, devuélvelo a Entrada arrastrándolo.</p>
 <ol>
-<li>En Mail, crea en la cuenta una carpeta vacía llamada SpamWise Train Good o SpamWise Train Junk.</li>
-<li>En Configurar carpetas…, elige esa carpeta y ajusta Propósito a Aprender deseado del correo colocado o Aprender no deseado del correo colocado.</li>
-<li>Elige Guardar plan.</li>
+<li>Elige Crear carpetas de entrenamiento… en Entrenar desde cualquier dispositivo, revisa la lista de carpetas y elige Crear carpetas. El paso de configuración Entrenar desde cualquier dispositivo hace lo mismo, y puedes omitirlo y volver aquí. SpamWise crea las carpetas solo en esa cuenta, y cada una debe estar vacía cuando actives el aprendizaje.</li>
+<li>Activa Aprender de estas carpetas en la cuenta. Cada carpeta indica Lista, Falta en Mail o No está vacía.</li>
+<li>En tu iPhone, iPad o Mac, arrastra correo a una carpeta. Las carpetas se sincronizan a través de tu servidor de correo, así que sirve cualquier dispositivo.</li>
 </ol>
-<p>Los mensajes que pongas después en la carpeta cuentan como correcciones tuyas: SpamWise guarda la regla y aprende del mensaje, y después lo mueve a Entrada o a No deseado. Durante una simulación, el mensaje se queda en la carpeta; cuando desactivas la simulación, SpamWise lo mueve, salvo que entretanto hayas deshecho o cambiado esa corrección. Mantén las carpetas de aprendizaje separadas de tu buzón de correo no deseado y de los filtros del servidor.</p>
+<p>Cada mensaje que colocas es una corrección, como si hubieras elegido el comando Marcar como correspondiente; consulta <a href="correcting-mistakes.html#what-it-remembers">Qué recuerda una corrección</a>. SpamWise guarda la corrección y después mueve el mensaje a No deseado. Durante una simulación, el mensaje se queda en la carpeta; cuando desactivas la simulación, SpamWise lo mueve, salvo que entretanto hayas deshecho o cambiado esa corrección.</p>
+<ul>
+<li>SpamWise lee solo las carpetas que creó dentro de tus cuentas. Una carpeta SpamWise En mi Mac nunca se lee, así que el correo colocado en una de otro Mac nunca llega al Mac que filtra.</li>
+<li>Si arrastras un mensaje a la carpeta de entrenamiento de otra cuenta, SpamWise aprende igualmente de él, pero lo mueve solo dentro de la cuenta donde está ahora. SpamWise nunca mueve correo entre cuentas, y Actividad nombra las dos cuentas.</li>
+<li>Mover después un mensaje a otra carpeta de entrenamiento lo corrige de nuevo, y la corrección más reciente sustituye la regla anterior.</li>
+<li>Si SpamWise no puede crear una carpeta porque su nombre coincide con la Entrada, No deseado u otra carpeta de la cuenta, te lo indica y no crea nada.</li>
+<li>Las carpetas de entrenamiento necesitan Apple Mail; no están disponibles con una conexión IMAP.</li>
+</ul>
+<p>Mantén las carpetas de entrenamiento separadas de tu buzón de correo no deseado y de los filtros del servidor.</p>
 <h2><a name="saved-plans" id="saved-plans"></a>Planes guardados</h2>
-<p>Planes guardados muestra todas las carpetas que SpamWise filtra o de las que aprende. Desactiva el interruptor Procesar automáticamente de un plan para dejar de procesar la carpeta, o elige Eliminar… y después Eliminar plan para borrar el plan; la carpeta y su correo se quedan como están. Si cambias el nombre de una carpeta o la eliminas en Mail, SpamWise deja de procesarla y te lo indica.</p>
+<p>Planes guardados muestra todas las carpetas que SpamWise filtra. Desactiva el interruptor Procesar automáticamente de un plan para dejar de procesar la carpeta, o elige Eliminar… y después Eliminar plan para borrar el plan; la carpeta y su correo se quedan como están. Si cambias el nombre de una carpeta o la eliminas en Mail, SpamWise deja de procesarla y te lo indica. Si falta una carpeta de entrenamiento, SpamWise deja de leerla; elige Crear carpetas que faltan….</p>
 </main></body></html>

@@ -1,24 +1,40 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Folders — SpamWise Help</title><meta name="description" content="Filter mail in other folders, or teach SpamWise with folders you fill yourself.">
+<title>Folders — SpamWise Help</title><meta name="description" content="Filter mail in other folders, or teach SpamWise from any device with training folders.">
 <link rel="stylesheet" href="help.css"></head><body>
 <nav aria-label="Help topics"><h2>Get started</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="how-decisions-are-made.html">How decisions are made</a></li><li><a href="filtering-strength.html">Filtering strength</a></li><li><a href="what-data-is-sent.html">What data is sent</a></li></ul><h2>Everyday use</h2><ul><li><a href="activity.html">Using Activity</a></li><li><a href="correcting-mistakes.html">Correcting mistakes</a></li><li><a href="review-junk.html">Reviewing Junk</a></li><li><a href="notifications.html">Notifications and the Review digest</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="shortcuts.html">Shortcuts</a></li></ul><h2>Rules and learning</h2><ul><li><a href="rules.html">Sender and content rules</a></li><li><a href="folders.html" aria-current="page">Folders</a></li><li><a href="reviewed-messages-and-learning.html">Reviewed messages and learning</a></li></ul><h2>Accounts and data</h2><ul><li><a href="imap-connection.html">Connecting with IMAP</a></li><li><a href="backup-and-restore.html">Backup and restore</a></li><li><a href="updating-and-removing.html">Updating and removing SpamWise</a></li><li><a href="troubleshooting-mail-integration.html">Troubleshooting Mail integration</a></li></ul></nav>
 <main><a name="folders" id="folders"></a><h1>Folders</h1>
-<p>Besides each account’s Inbox, SpamWise can filter other folders and learn from folders you fill yourself. In Settings → Accounts, under Folders, choose Configure Folders….</p>
+<p>Besides each account’s Inbox, SpamWise can filter other folders, and it can create folders you drag mail into from any device to teach it. In Settings → Accounts, under Folders, choose Configure Folders….</p>
 <h2><a name="filter-folder" id="filter-folder"></a>Filter another folder</h2>
 <ol>
 <li>Choose the folder from the Folder menu. If it’s missing, choose Refresh Folders.</li>
-<li>Set Purpose to Filter new mail and choose a date for Filter mail received on or after.</li>
+<li>Choose a date for Filter mail received on or after.</li>
 <li>Turn on Process this folder automatically, then choose Save Plan.</li>
 </ol>
 <p>To see what SpamWise would decide first, choose Preview This Page. A preview checks 20 messages at a time and moves nothing; change Preview page to see later messages.</p>
-<h2><a name="training-folders" id="training-folders"></a>Teach SpamWise with training folders</h2>
+<h2><a name="training-folders" id="training-folders"></a>Train SpamWise from any device</h2>
+<p>SpamWise can create four training folders in each Apple Mail account, inside a SpamWise folder:</p>
+<ul>
+<li>Train as Unwanted Sender: nothing from this sender, ever.</li>
+<li>Train as Unwanted Marketing: keep the sender, but junk this kind of mail from them.</li>
+<li>Train as Spam: bulk junk from nobody you know.</li>
+<li>Train as Phishing: mail trying to trick you.</li>
+</ul>
+<p>There is no folder for Good mail. To mark mail SpamWise moved to Junk as Good, drag it back to Inbox.</p>
 <ol>
-<li>In Mail, create an empty folder named SpamWise Train Good or SpamWise Train Junk in the account.</li>
-<li>In Configure Folders…, choose that folder and set Purpose to Learn Good from placed mail or Learn Junk from placed mail.</li>
-<li>Choose Save Plan.</li>
+<li>Choose Create Training Folders… under Train from any device, check the list of folders, then choose Create Folders. The setup step Train from any device does the same, and you can skip it and come back here. SpamWise creates the folders in that account only, and each must be empty when you turn on learning.</li>
+<li>Turn on Learn from these folders for the account. Each folder shows Ready, Missing in Mail or Not empty.</li>
+<li>On your iPhone, iPad or Mac, drag mail into a folder. The folders sync through your mail server, so any device works.</li>
 </ol>
-<p>Messages you then put in the folder count as your corrections: SpamWise saves the rule and learns from the message, then moves it to Inbox or Junk. During a dry run, the message stays in the folder; once you turn off dry run, SpamWise moves it, unless you’ve undone or changed that correction in the meantime. Keep training folders separate from your Junk mailbox and from server filters.</p>
+<p>Each message you place is a correction, as if you had chosen the matching Mark as command; see <a href="correcting-mistakes.html#what-it-remembers">What a correction remembers</a>. SpamWise saves the correction and then moves the message to Junk. During a dry run, the message stays in the folder; once you turn off dry run, SpamWise moves it, unless you’ve undone or changed that correction in the meantime.</p>
+<ul>
+<li>SpamWise reads only the folders it created inside your accounts. A SpamWise folder On My Mac is never read, so mail placed in one on another Mac never reaches the Mac that filters.</li>
+<li>If you drag a message into another account’s training folder, SpamWise still learns from it, but moves it only within the account where it now is. SpamWise never moves mail between accounts, and Activity names both accounts.</li>
+<li>Moving a message into a different training folder later corrects it again, and the newer correction replaces the earlier rule.</li>
+<li>If SpamWise can’t create a folder because its name matches the account’s Inbox, Junk or another folder, it says so and creates nothing.</li>
+<li>Training folders need Apple Mail; they’re unavailable with an IMAP connection.</li>
+</ul>
+<p>Keep training folders separate from your Junk mailbox and from server filters.</p>
 <h2><a name="saved-plans" id="saved-plans"></a>Saved plans</h2>
-<p>Saved plans lists every folder SpamWise filters or learns from. Turn off a plan’s Process automatically switch to stop processing the folder, or choose Remove…, then Remove Plan, to delete the plan; the folder and its mail stay as they are. If you rename or delete a folder in Mail, SpamWise stops processing it and says so.</p>
+<p>Saved plans lists every folder SpamWise filters. Turn off a plan’s Process automatically switch to stop processing the folder, or choose Remove…, then Remove Plan, to delete the plan; the folder and its mail stay as they are. If you rename or delete a folder in Mail, SpamWise stops processing it and says so. If a training folder goes missing, SpamWise stops reading it; choose Create Missing Folders….</p>
 </main></body></html>

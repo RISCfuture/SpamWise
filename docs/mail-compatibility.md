@@ -13,8 +13,8 @@ databases and doesn't need Full Disk Access.
 
 | Account in Mail | Status |
 | --- | --- |
-| iCloud | Tested: Inbox and Junk moves, Review flag, corrections and Junk rescue |
-| Google | Tested: Inbox and Junk moves, Review flag |
+| iCloud | Tested: Inbox and Junk moves, Review flag, corrections and Junk rescue; training folders pending live verification |
+| Google | Tested: Inbox and Junk moves, Review flag; training folders pending live verification |
 | Exchange, Microsoft 365 and Outlook.com | Not tested yet |
 | Other accounts in Mail | Not tested yet |
 

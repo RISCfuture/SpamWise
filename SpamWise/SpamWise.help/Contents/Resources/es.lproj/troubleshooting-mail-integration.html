@@ -44,7 +44,16 @@
 </ol>
 <p>Una etiqueta que hayas creado tú no es el buzón Spam de Gmail, aunque se llame Spam. Si la carpeta [Gmail] no tiene un buzón Spam, Gmail lo oculta a Mail: en el sitio web de Gmail, abre Configuración → Ver todos los ajustes → Etiquetas y activa Mostrar en IMAP para Spam. Mail lo muestra la próxima vez que compruebe la cuenta. Los mensajes que ya están en la etiqueta anterior se quedan allí.</p>
 <h2><a name="mail-moved-it" id="mail-moved-it"></a>Mail marcó o movió un mensaje por su cuenta</h2>
-<p>Si un mensaje tiene la marca de correo no deseado de Mail, o está en No deseado pero Actividad no muestra que SpamWise lo moviera, lo hizo el propio filtro de correo no deseado de Mail o tu servidor de correo. En Revisar correo no deseado, SpamWise indica “SpamWise no puso este mensaje en no deseado. Lo hizo otro filtro o el servidor de correo.” Para que la clasificación la haga SpamWise, desactiva el filtro de Mail; consulta <a href="getting-started.html#mail-junk-filter">El filtro de correo no deseado de Mail</a>. Sacar un mensaje así de No deseado no enseña nada a SpamWise; para permitir a su remitente, elige Marcar como deseado y restaurar en Revisar correo no deseado.</p>
+<p>Si un mensaje tiene la marca de correo no deseado de Mail, o está en No deseado pero Actividad no muestra que SpamWise lo moviera, lo hizo el propio filtro de correo no deseado de Mail o tu servidor de correo. En Revisar correo no deseado, SpamWise indica “SpamWise no puso este mensaje en no deseado. Lo hizo otro filtro o el servidor de correo.” Para que la clasificación la haga SpamWise, desactiva el filtro de Mail; consulta <a href="getting-started.html#mail-junk-filter">El filtro de correo no deseado de Mail</a>. Sacar un mensaje así de No deseado no enseña nada a SpamWise, y SpamWise lo clasifica desde cero como correo nuevo; para permitir a su remitente, elige Marcar como deseado y restaurar en Revisar correo no deseado.</p>
+<h2><a name="training-folder-problems" id="training-folder-problems"></a>Una carpeta de entrenamiento no funciona</h2>
+<p>En Ajustes → Cuentas, elige Configurar carpetas… y consulta el estado de cada carpeta en Entrenar desde cualquier dispositivo.</p>
+<ul>
+<li><strong>No está vacía.</strong> Una carpeta debe estar vacía cuando activas Aprender de estas carpetas. Mueve antes su correo a otro sitio en Mail.</li>
+<li><strong>Falta en Mail.</strong> Cambiaste el nombre de la carpeta o la eliminaste. Elige Crear carpetas que faltan…. SpamWise deja de leer una carpeta que falta en lugar de adivinar.</li>
+<li><strong>No se pudieron crear las carpetas.</strong> El nombre de una carpeta no puede coincidir con la Entrada, No deseado u otro buzón de la cuenta. Lee el mensaje y vuelve a intentarlo con Mail abierto.</li>
+<li><strong>El mensaje se queda en la carpeta.</strong> La simulación está activada. Cuando la desactives, SpamWise moverá el mensaje.</li>
+<li><strong>La carpeta está En mi Mac, o usas IMAP.</strong> SpamWise lee solo las carpetas de entrenamiento que creó en una cuenta de Mail, y solo con Apple Mail.</li>
+</ul>
 <h2><a name="restore-message" id="restore-message"></a>Restaurar un mensaje</h2>
 <p>SpamWise nunca elimina correo. Todo lo que movió está en el buzón de correo no deseado de la cuenta.</p>
 <ul>

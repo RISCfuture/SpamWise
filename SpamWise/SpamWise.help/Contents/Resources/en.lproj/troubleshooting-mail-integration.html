@@ -44,7 +44,16 @@
 </ol>
 <p>A label you created yourself isn’t Gmail’s Spam, even when it’s named Spam. If the [Gmail] folder has no Spam mailbox, Gmail is hiding it from Mail: on the Gmail website, open Settings → See all settings → Labels and turn on Show in IMAP for Spam. Mail shows it the next time it checks the account. Messages already in the old label stay there.</p>
 <h2><a name="mail-moved-it" id="mail-moved-it"></a>Mail marked or moved a message itself</h2>
-<p>If a message has Mail’s junk mark, or is in Junk but Activity doesn’t show SpamWise moving it, Mail’s own Junk Mail filter or your mail server did it. In Review Junk, SpamWise says “SpamWise didn’t put this message in Junk. Another filter or the mail server did.” To let SpamWise do the sorting, turn off Mail’s filter; see <a href="getting-started.html#mail-junk-filter">Mail’s own Junk Mail filter</a>. Taking such a message out of Junk doesn’t teach SpamWise anything; to allow its sender, choose Mark as Good and Restore in Review Junk.</p>
+<p>If a message has Mail’s junk mark, or is in Junk but Activity doesn’t show SpamWise moving it, Mail’s own Junk Mail filter or your mail server did it. In Review Junk, SpamWise says “SpamWise didn’t put this message in Junk. Another filter or the mail server did.” To let SpamWise do the sorting, turn off Mail’s filter; see <a href="getting-started.html#mail-junk-filter">Mail’s own Junk Mail filter</a>. Taking such a message out of Junk doesn’t teach SpamWise anything, and SpamWise classifies it fresh as new mail; to allow its sender, choose Mark as Good and Restore in Review Junk.</p>
+<h2><a name="training-folder-problems" id="training-folder-problems"></a>A training folder isn’t working</h2>
+<p>In Settings → Accounts, choose Configure Folders… and check the status of each folder under Train from any device.</p>
+<ul>
+<li><strong>Not empty.</strong> A folder must be empty when you turn on Learn from these folders. Move its mail elsewhere in Mail first.</li>
+<li><strong>Missing in Mail.</strong> You renamed or deleted the folder. Choose Create Missing Folders…. SpamWise stops reading a missing folder rather than guess.</li>
+<li><strong>Creating the folders failed.</strong> A folder’s name can’t match the account’s Inbox, Junk or another mailbox. Check the message, then try again with Mail open.</li>
+<li><strong>The message stays in the folder.</strong> Dry run is on. Once you turn it off, SpamWise moves the message.</li>
+<li><strong>The folder is On My Mac, or you’re using IMAP.</strong> SpamWise reads only the training folders it created in a Mail account, and only with Apple Mail.</li>
+</ul>
 <h2><a name="restore-message" id="restore-message"></a>Restore a message</h2>
 <p>SpamWise never deletes mail. Anything it moved is in the account’s Junk mailbox.</p>
 <ul>

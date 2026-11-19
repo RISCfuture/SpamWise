@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="help.css"></head><body>
 <nav aria-label="Help topics"><h2>Get started</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="how-decisions-are-made.html">How decisions are made</a></li><li><a href="filtering-strength.html">Filtering strength</a></li><li><a href="what-data-is-sent.html">What data is sent</a></li></ul><h2>Everyday use</h2><ul><li><a href="activity.html">Using Activity</a></li><li><a href="correcting-mistakes.html">Correcting mistakes</a></li><li><a href="review-junk.html">Reviewing Junk</a></li><li><a href="notifications.html">Notifications and the Review digest</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="shortcuts.html">Shortcuts</a></li></ul><h2>Rules and learning</h2><ul><li><a href="rules.html" aria-current="page">Sender and content rules</a></li><li><a href="folders.html">Folders</a></li><li><a href="reviewed-messages-and-learning.html">Reviewed messages and learning</a></li></ul><h2>Accounts and data</h2><ul><li><a href="imap-connection.html">Connecting with IMAP</a></li><li><a href="backup-and-restore.html">Backup and restore</a></li><li><a href="updating-and-removing.html">Updating and removing SpamWise</a></li><li><a href="troubleshooting-mail-integration.html">Troubleshooting Mail integration</a></li></ul></nav>
 <main><a name="rules" id="rules"></a><h1>Sender and content rules</h1>
-<p>Open Settings → Rules, then choose Sender Rules or Content Rules at the top.</p>
+<p>Open Settings → Rules, then choose Sender Rules, Category Rules or Content Rules at the top.</p>
 <h2><a name="sender-rules" id="sender-rules"></a>Sender rules</h2>
 <p>A sender rule always allows or blocks mail from an email address or an entire domain. Your corrections create sender rules; you can also manage them yourself.</p>
 <ul>
@@ -14,6 +14,15 @@
 </ul>
 <p>A rule for an address wins over a rule for its domain. Allow rules decide only mail SpamWise can verify; see <a href="how-decisions-are-made.html#trusted-mail-server">Trust an account’s mail server</a>.</p>
 <p>When you correct several senders at a domain the same way, Settings → Advanced suggests a rule under Suggested domain rules. Choose Allow Domain or Block Domain to add it.</p>
+<h2><a name="category-rules" id="category-rules"></a>Category rules</h2>
+<p>A category rule junks only the kinds of mail it names from a sender or domain, such as “Junk promotions and surveys from retailer.com”. Everything else from that sender is decided as usual, so order confirmations still arrive. Marking a message as Unwanted Marketing creates one.</p>
+<ul>
+<li>To delete a rule, select it under Category Rules and choose Remove. Mail already filtered stays where it is.</li>
+<li>Allow Entire Domain on a correction removes that domain’s category rule.</li>
+<li>A category rule moves a message to Junk when SpamWise is confident it is one of those kinds; when it is less sure, the message is marked Review.</li>
+<li>Export Rules… and Import Rules… include category rules.</li>
+</ul>
+<p>Sender rules and content rules win over category rules.</p>
 <h2><a name="content-rules" id="content-rules"></a>Content rules</h2>
 <p>A content rule allows or blocks mail by what it contains. Content rules apply after sender rules.</p>
 <ol>
