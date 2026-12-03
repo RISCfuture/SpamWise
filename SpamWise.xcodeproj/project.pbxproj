@@ -125,9 +125,9 @@
 		5A000000000000000000010C /* Exceptions for "SpamWise" folder in "SpamWise Common" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"/Localized: InfoPlist.strings",
 				AppIcon.icon,
 				AppShortcuts.xcstrings,
-				"/Localized: InfoPlist.strings",
 				SpamWise.help,
 				SpamWiseRule.scpt,
 			);
@@ -143,9 +143,9 @@
 		5A000000000000000000020C /* Exceptions for "SpamWise" folder in "SpamWise-MAS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"/Localized: InfoPlist.strings",
 				AppIcon.icon,
 				AppShortcuts.xcstrings,
-				"/Localized: InfoPlist.strings",
 				Localizable.xcstrings,
 				PrivacyInfo.xcprivacy,
 				SpamWise.help,
@@ -163,9 +163,9 @@
 		5A000000000000000000030C /* Exceptions for "SpamWise" folder in "SpamWise-download" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"/Localized: InfoPlist.strings",
 				AppIcon.icon,
 				AppShortcuts.xcstrings,
-				"/Localized: InfoPlist.strings",
 				Localizable.xcstrings,
 				PrivacyInfo.xcprivacy,
 				SpamWise.help,
@@ -179,9 +179,9 @@
 		000000000000000000000010 /* SpamWise */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				5A000000000000000000010C /* Exceptions for "SpamWise" folder in "SpamWise Common" target */,
 				5A000000000000000000020C /* Exceptions for "SpamWise" folder in "SpamWise-MAS" target */,
 				5A000000000000000000030C /* Exceptions for "SpamWise" folder in "SpamWise-download" target */,
+				5A000000000000000000010C /* Exceptions for "SpamWise" folder in "SpamWise Common" target */,
 			);
 			path = SpamWise;
 			sourceTree = "<group>";
@@ -315,8 +315,6 @@
 				019C87453081F4C500513EEC /* MailExtension */,
 			);
 			name = MailExtension;
-			packageProductDependencies = (
-			);
 			productName = MailExtension;
 			productReference = 019C87443081F4C500513EEC /* MailExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -444,7 +442,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2700;
-				LastUpgradeCheck = 2700;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					019C87433081F4C500513EEC = {
 						CreatedOnToolsVersion = 27.0;
@@ -603,6 +601,7 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -634,6 +633,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -680,6 +680,7 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -711,6 +712,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -749,7 +751,6 @@
 				CODE_SIGN_ENTITLEMENTS = MailExtension/MailExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MailExtension/Info.plist;
@@ -774,7 +775,6 @@
 				CODE_SIGN_ENTITLEMENTS = MailExtension/MailExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MailExtension/Info.plist;
@@ -797,7 +797,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -815,7 +814,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -833,7 +831,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = codes.tim.SpamWise.UITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -848,7 +845,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = codes.tim.SpamWise.UITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -862,9 +858,9 @@
 		5A0000000000000000000102 /* Debug configuration for PBXNativeTarget "SpamWise Common" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -891,9 +887,9 @@
 		5A0000000000000000000103 /* Release configuration for PBXNativeTarget "SpamWise Common" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -924,7 +920,6 @@
 				CODE_SIGN_ENTITLEMENTS = "SpamWise-MAS/SpamWise-MAS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -966,7 +961,6 @@
 				CODE_SIGN_ENTITLEMENTS = "SpamWise-MAS/SpamWise-MAS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -1008,7 +1002,6 @@
 				CODE_SIGN_ENTITLEMENTS = "SpamWise-download/SpamWise-download.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -1050,7 +1043,6 @@
 				CODE_SIGN_ENTITLEMENTS = "SpamWise-download/SpamWise-download.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2NFSK2WB24;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;

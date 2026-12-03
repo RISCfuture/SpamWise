@@ -56,6 +56,11 @@ Common` scheme; `UITests` runs under `SpamWise (MAS)`. Every Xcode target enable
 memory safety and treats warnings as errors. A new app-bundle resource must be added to
 the three synchronized-group exception sets in `project.pbxproj`.
 
+Within `SpamWise/`, `Views/` mirrors the view hierarchy (the Activity window, each Settings
+pane, Onboarding, the menu bar), with views reused across branches in `Views/Shared`; feature
+models live in `Models/<cluster>`. Larger package modules and the core tests group files by
+subsystem the same way.
+
 `AppModel` only composes narrow feature models (`SharedStateModel`, `SettingsModel`,
 `ScanCoordinator`, `CorrectionsModel` and the rest), each built from `AppServices` and
 its dependencies; views take the narrowest model and never write to the store or
