@@ -1150,8 +1150,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/RISCfuture/GitHubUpdateChecker";
 			requirement = {
-				kind = revision;
-				revision = 65dc827b7614fdd6bcb56bc0e897b5dfe00363ff;
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.3.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

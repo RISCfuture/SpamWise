@@ -10,7 +10,7 @@ final class IMAPSession {
   private static let maximumCommandResponseBytes = 4_200_000
   private static let reuseWindow = Duration.seconds(10)
   private static let fetchMargin = Duration.seconds(5)
-  private static let oauthBearer = AuthenticationMechanism("OAUTHBEARER")
+  private static let oauthBearer = AuthenticationMechanism("OAUTHBEARER")!
   /// Capabilities advertised after authentication, uppercased.
   private(set) var capabilities: Set<String> = []
   private let connection: IMAPConnection
@@ -116,7 +116,7 @@ extension IMAPSession {
   private func exchange(_ command: Command) async throws -> IMAPReply {
     try Task.checkCancellation()
     tag += 1
-    let tag = "S\(tag)"
+    let tag = Command.Tag("S\(tag)")!
     do {
       try await connection.channel.writeAndFlush(
         IMAPClientHandler.Message.part(.tagged(TaggedCommand(tag: tag, command: command)))

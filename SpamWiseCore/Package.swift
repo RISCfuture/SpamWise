@@ -37,8 +37,8 @@ let package = Package(
       from: "0.2.3"
     ),
     .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-    .package(url: "https://github.com/apple/swift-nio.git", from: "2.104.0"),
-    .package(url: "https://github.com/apple/swift-nio-imap.git", from: "0.4.0"),
+    .package(url: "https://github.com/apple/swift-nio.git", from: "2.105.3"),
+    .package(url: "https://github.com/apple/swift-nio-imap.git", from: "0.5.0"),
     .package(url: "https://github.com/apple/swift-nio-transport-services.git", from: "1.28.0")
   ],
   targets: [
