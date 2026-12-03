@@ -120,7 +120,10 @@ public struct GoodCandidates: Codable, Sendable, Equatable {
    Turns the matching candidates into weak Good samples of `learning`, as far as its cap on weak
    samples allows; a candidate that doesn't fit stays until it expires.
 
-   - Parameter matches: Whether a candidate is the one to promote.
+   - Parameters:
+     - learning: The learning state that receives the weak Good samples.
+     - matches: Whether a candidate is the one to promote.
+     - date: When the samples are learned.
    - Returns: How many candidates were promoted.
    */
   @discardableResult

@@ -5,7 +5,7 @@ public import Signals
 /**
  A user's instruction to junk certain kinds of mail from one sender, without deciding the sender's other mail.
 
- Unlike a ``SenderRule``, it never allows or blocks the sender as a whole; it only moves the
+ Unlike a `SenderRule`, it never allows or blocks the sender as a whole; it only moves the
  listed categories to Junk, so the sender's receipts and other mail are left to classification.
  */
 public struct SenderCategoryRule: Codable, Sendable, Equatable, Identifiable {

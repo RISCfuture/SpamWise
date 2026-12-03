@@ -106,7 +106,7 @@ public struct Decision: Codable, Sendable, Equatable {
       default: false
     }
   }
-  /// Records a label and action as given; ``evaluate(_:reason:strength:review:concealsContent:preference:)`` derives them by policy.
+  /// Records a label and action as given; ``evaluate(_:reason:strength:review:concealsContent:preference:senderCategoryRule:)`` derives them by policy.
   public init(
     label: MailLabel?,
     action: MailAction,
@@ -135,6 +135,8 @@ public struct Decision: Codable, Sendable, Equatable {
        then becomes Review for ``DecisionReason/concealedContent``.
      - preference: The user's preference for the verdict's graymail category, or nil when none
        applies, as for gate decisions and mail that is not graymail.
+     - senderCategoryRule: Whether the verdict's category is one the user junks from this sender,
+       so a confident category moves the message to Junk even from an Inbox label.
    */
   public static func evaluate(
     _ verdict: Verdict,
