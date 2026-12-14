@@ -512,6 +512,33 @@ func `resolves account Junk alongside local mailboxes without an account`() thro
   #expect(try library.call("scopedjunk", []) == .list([.integer(1), .string("Account Junk")]))
 }
 
+@Test
+@MainActor
+func `resolves an account's own Trash among the mailboxes Mail deletes to`() throws {
+  let source =
+    MailScripts.library.replacingOccurrences(
+      of: "set candidates to mailboxes of trash mailbox",
+      with: "set candidates to my fixtureBoxes()"
+    ) + """
+
+      on fixtureBoxes()
+          using terms from application "Mail"
+              return {{name:"Deleted Messages", account:missing value}, ¬
+                  {name:"Trash", account:{id:"other-account"}}, ¬
+                  {name:"Deleted Messages", account:{id:"account"}}}
+          end using terms from
+      end fixtureBoxes
+      on scopedTrash()
+          set boxes to my roleBoxes("trash", "account")
+          return {count of boxes, name of item 1 of boxes}
+      end scopedTrash
+      """
+  let library = try AppleScriptLibrary(source: source)
+  #expect(
+    try library.call("scopedtrash", []) == .list([.integer(1), .string("Deleted Messages")])
+  )
+}
+
 @Test(arguments: [
   ("imap.gmail.com", "Junk", true), ("IMAP.GoogleMail.com.", "Spam", true),
   ("imap.gmail.com", "[Gmail]/Spam", false), ("imap.googlemail.com", "[Google Mail]/Spam", false),

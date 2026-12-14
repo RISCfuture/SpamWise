@@ -24,8 +24,14 @@ extension AppleMailAdapter {
     try await hasRecordedReview(removedBy: .clearOrangeFlag, on: identity)
   }
 
-  /// Forgets the orange flag SpamWise set on the message, once the user cleared it.
+  /// Forgets the orange flag SpamWise set on the message, once the user cleared it or deleted the message.
   public func forgetOrangeFlag(on identity: MessageIdentity) async {
     await record(.applied, of: .clearOrangeFlag, on: identity)
+  }
+
+  /// Finds the message in its account's Trash by Message-ID and content, and reads that copy.
+  public func trashedCopy(of identity: MessageIdentity) async throws -> MailEnvelope? {
+    guard let trashed = try await observedIdentity(of: identity, in: .trash) else { return nil }
+    return try await resolve(trashed, scope: .recordedMailbox).envelope
   }
 }

@@ -9,6 +9,8 @@ public enum MailboxRole: String, Sendable, CaseIterable {
   case junk
   /// The account's Sent mailbox.
   case sent
+  /// The account's Trash, the mailbox Mail deletes to.
+  case trash
 }
 
 /// A change or presentation step applied to one exactly resolved message.

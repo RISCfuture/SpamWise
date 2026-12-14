@@ -79,6 +79,8 @@ enum MailScripts {
                 set candidates to mailboxes of junk mailbox
             else if roleName is "\(MailboxRole.sent.rawValue)" then
                 set candidates to mailboxes of sent mailbox
+            else if roleName is "\(MailboxRole.trash.rawValue)" then
+                set candidates to mailboxes of trash mailbox
             else
                 set candidates to mailboxes of inbox
             end if
@@ -114,6 +116,7 @@ enum MailScripts {
         tell application "Mail"
             if roleName is "\(MailboxRole.junk.rawValue)" then return junk mailbox
             if roleName is "\(MailboxRole.sent.rawValue)" then return sent mailbox
+            if roleName is "\(MailboxRole.trash.rawValue)" then return trash mailbox
             return inbox
         end tell
     end unifiedRole

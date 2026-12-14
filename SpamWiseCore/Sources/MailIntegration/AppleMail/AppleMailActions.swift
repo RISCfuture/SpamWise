@@ -355,7 +355,7 @@ extension AppleMailAdapter {
     let copies = try await copies(of: identity, in: role, byteCount: byteCount)
     return copies.count == 1 ? copies[0] : nil
   }
-  private func observedIdentity(
+  func observedIdentity(
     of identity: MessageIdentity,
     in role: MailboxRole,
     byteCount: Int = -1
