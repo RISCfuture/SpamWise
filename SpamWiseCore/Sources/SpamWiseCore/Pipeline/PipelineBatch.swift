@@ -46,6 +46,7 @@ extension Pipeline {
        message with an uncorrected dry-run decision under the current revision is dispatched
        with that decision instead of being classified again. An index entry that cannot be
        written is retried after each message and stops the batch when it still fails.
+     - willProcess: Called before each message that isn't already settled is processed.
      - progress: Called after each processed message with the running count.
      - onCompletion: Called once every envelope has been handled, unless the batch stopped
        because filtering is paused.
@@ -59,6 +60,7 @@ extension Pipeline {
     adapter: (any MailClientAdapter)?,
     dryRun: Bool,
     skipsSettled: Bool,
+    willProcess: @Sendable () async -> Void = {},
     progress: @Sendable (Int) async -> Void = { _ in },
     onCompletion: @Sendable () async throws -> Void = {}
   ) async throws -> [DecisionRecord] {
@@ -75,6 +77,7 @@ extension Pipeline {
       if skipsSettled, try await !settledKeys(among: [envelope], pass: pass).isEmpty {
         continue
       }
+      await willProcess()
       let record: DecisionRecord
       if skipsSettled, let reused = try await dispatchPreview(of: envelope, adapter, dryRun) {
         record = reused

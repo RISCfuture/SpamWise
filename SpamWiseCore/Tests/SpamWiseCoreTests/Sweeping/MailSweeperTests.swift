@@ -479,6 +479,20 @@ struct `Mail sweeper` {
     #expect(example.isQuotable(inAccount: "account") && !example.isQuotable(inAccount: "other"))
   }
 
+  @Test
+  func `reports classifying only while mail not already settled is processed`() async throws {
+    let source = StubSweepSource([("account", [StubSweepSource.message("account", 1)])])
+    let sweeper = sweeper(source)
+    let classifying = Mutex(0)
+    let countClassifying: MailSweeper.EventHandler = { event in
+      if case .classifying = event { classifying.withLock { $0 += 1 } }
+    }
+    try await sweeper.sweep(dryRun: true, limit: 20, onEvent: countClassifying)
+    #expect(classifying.withLock(\.self) == 1)
+    try await sweeper.sweep(dryRun: true, limit: 20, onEvent: countClassifying)
+    #expect(classifying.withLock(\.self) == 1)
+  }
+
   /// Sweeps a live Inbox once so SpamWise flags message 1 for Review, then reports its flag cleared or not.
   private func flaggedInbox(clock: TestClock) async throws -> (StubSweepSource, MailSweeper) {
     let source = StubSweepSource([("account", [StubSweepSource.message("account", 1)])])

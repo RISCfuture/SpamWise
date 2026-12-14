@@ -26,6 +26,8 @@ public struct MailSweepScope: Sendable {
 
 /// Progress and health reported while a sweep runs.
 public enum MailSweepEvent: Sendable {
+  /// A message that isn't already settled is about to be processed.
+  case classifying
   /// A page's messages were processed: the running count and the page size.
   case processed(count: Int, total: Int)
   /// An account's Inbox pass finished and its health was saved.
@@ -266,6 +268,7 @@ public actor MailSweeper {
       adapter: source,
       dryRun: dryRun,
       skipsSettled: true,
+      willProcess: { await onEvent(.classifying) },
       progress: { count in await onEvent(.processed(count: count, total: total)) },
       onCompletion: { completion.mark() }
     )

@@ -17657,6 +17657,22 @@
         }
       }
     },
+    "SpamWise: Checking mail": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise: Comprobando el correo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpamWise : Vérification du courrier"
+          }
+        }
+      }
+    },
     "Stop sorting new mail until you resume. Mail already sorted stays where it is.": {
       "localizations": {
         "es": {

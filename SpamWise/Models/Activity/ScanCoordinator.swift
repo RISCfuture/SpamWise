@@ -35,6 +35,8 @@ final class ScanCoordinator {
   private(set) var lastSweepFailed = false
   /// Whether the network is reachable, as last reported by the system.
   private(set) var isOnline = true
+  /// Whether the sweep in progress has reached mail that isn't already settled.
+  private(set) var isClassifying = false
   /// The user's dry run of recent Inbox mail.
   let preview = TrackedOperation()
   /// The latest finished dry run of recent Inbox mail, or nil while one runs or after it failed.
@@ -47,6 +49,8 @@ final class ScanCoordinator {
   @ObservationIgnored private var lastFinished: ContinuousClock.Instant?
   @ObservationIgnored private var historyUnavailable = false
 
+  /// Whether SpamWise is classifying mail, in a sweep or in a dry run of recent mail.
+  var isProcessing: Bool { isClassifying || preview.isBusy }
   var filteringStatus: FilteringStatus {
     FilteringStatus(settings: shared.settings, mailAutomation: mail.automation)
   }
@@ -167,6 +171,7 @@ final class ScanCoordinator {
       lastSweepFailed = true
     }
     progress = nil
+    isClassifying = false
     lastFinished = .now
     lastCompletion = .now
     await shared.refresh()
@@ -182,6 +187,9 @@ final class ScanCoordinator {
 
   private func handle(_ event: MailSweepEvent) async {
     switch event {
+      case .classifying:
+        isClassifying = true
+        return
       case let .processed(count, total):
         progress = ScanProgress(processed: count, total: total)
       case .historyUnavailable:
