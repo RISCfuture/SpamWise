@@ -309,6 +309,8 @@ creating separate completion criteria for the same work.
   - [x] Keep monitoring independent of windows and provide opt-in login registration.
   - [x] Verify scan progress with all app windows closed and persisted scope/progress after app quit/relaunch.
   - [x] Report one aggregate filtering state in the menu bar and Activity footer: setup incomplete, paused, Mail not authorized, Mail not running, offline, failing, mailboxes not found, dry run or filtering.
+  - [x] Turn the menu bar arrows while a sweep classifies mail that isn't already settled or a dry run of recent mail runs; a warning takes precedence and Reduce Motion keeps them still.
+  - [ ] Check on a running build that the menu bar arrows turn during a check with new mail and stay still on a check without any.
   - [x] Open at login without presenting a window: a login launch closes the Activity window that SwiftUI opens.
   - [x] Keep App Nap off while Mail work runs with no window visible, through `ProcessInfo.beginActivity`, still allowing idle sleep. Sustained unattended timing stays under SS-01's latency item.
   - [ ] Verify screen-lock, OS restart, sleep/wake and fresh-user acceptance.
@@ -346,6 +348,7 @@ creating separate completion criteria for the same work.
   - [x] Create the four folders through Mail on request, refusing a name that matches the account's Inbox, Junk or another mailbox, and require each to be empty when learning is enabled.
   - [x] Treat a placement in another account's folder as a correction that moves the message only within the account where it now is, never across accounts.
   - [x] Treat clearing SpamWise's orange Review flag on a message left in the Inbox as Good, checked hourly, and learn weak Good samples from replies and mail read and kept for 14 days.
+  - [x] Treat deleting a message SpamWise flagged for Review as Good, like clearing the flag: the hourly pass finds it in the account's Trash (Apple Mail only), never counts archived or filed mail, and learns from the Trash copy.
   - [ ] On a signed build, create the folders on one iCloud and one Gmail account.
   - [ ] From an iPhone, place one generated `[SpamWise Probe]` message into each of the four folders and verify each correction, rule and destination independently.
   - [ ] From an iPhone, drag one generated probe SpamWise junked back to the Inbox, clear the Review flag of another, and place a probe into the other account's folder; verify each result and reconnect behavior, then clean up the probes.
