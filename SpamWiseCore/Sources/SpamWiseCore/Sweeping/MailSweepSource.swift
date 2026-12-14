@@ -139,8 +139,14 @@ public protocol MailSweepSource: MailClientAdapter {
     -> [InboxMessageState]?
   /// Whether SpamWise recorded setting the orange flag on the message and hasn't removed it since.
   func recordsOrangeFlag(on identity: MessageIdentity) async throws -> Bool
-  /// Forgets the orange flag SpamWise set on the message, once the user cleared it.
+  /// Forgets the orange flag SpamWise set on the message, once the user cleared it or deleted the message.
   func forgetOrangeFlag(on identity: MessageIdentity) async
+  /**
+   Finds the message in its account's Trash, without changing it.
+
+   - Returns: The Trash copy with the identity's Message-ID and content, or nil when there is none.
+   */
+  func trashedCopy(of identity: MessageIdentity) async throws -> MailEnvelope?
   /**
    Reads one page of a history mailbox, newest first.
 
@@ -160,6 +166,8 @@ extension MailSweepSource {
   public func recordsOrangeFlag(on _: MessageIdentity) -> Bool { false }
   /// Clients that don't flag messages have no flag to forget.
   public func forgetOrangeFlag(on _: MessageIdentity) {}
+  /// Clients that don't flag messages have no flagged message to find in Trash.
+  public func trashedCopy(of _: MessageIdentity) -> MailEnvelope? { nil }
   /// Clients without configurable folders cannot create any.
   public func createFolders(accountID _: String, parent _: String, leaves _: [String])
     throws -> [MailFolder]

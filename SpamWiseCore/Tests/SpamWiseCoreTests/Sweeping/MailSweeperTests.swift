@@ -12,6 +12,9 @@ private actor StubSweepSource: PositionalInboxSource {
   private var missingFolders: Set<String> = []
   private var states: [String: [InboxMessageState]] = [:]
   private var orangeFlags: Set<String> = []
+  private var trash: [MailEnvelope] = []
+  /// The identity of each Trash lookup.
+  private(set) var trashLookups: [MessageIdentity] = []
   /// The account of each Inbox state read.
   private(set) var stateReads: [String] = []
   /// The received-date window of each Inbox state read.
@@ -66,6 +69,15 @@ private actor StubSweepSource: PositionalInboxSource {
     for account in inboxes.keys {
       inboxes[account]?.removeAll { $0.identity.key == envelope.identity.key }
     }
+  }
+  /// Takes the message out of every Inbox and into Trash, as when the user deleted it.
+  func moveToTrash(_ envelope: MailEnvelope) {
+    moveOut(envelope)
+    trash.append(envelope)
+  }
+  func trashedCopy(of identity: MessageIdentity) -> MailEnvelope? {
+    trashLookups.append(identity)
+    return trash.first { $0.identity.key == identity.key }
   }
   func report(_ messageStates: [InboxMessageState], for accountID: String) {
     states[accountID] = messageStates
@@ -503,6 +515,37 @@ struct `Mail sweeper` {
     #expect(state.reviewedLabels.map(\.label) == [.inbox])
     #expect(await source.actions == [.orangeFlag])
     #expect(await source.recordsOrangeFlag(on: correction.identity) == false)
+    #expect(await source.trashLookups.isEmpty)
+  }
+
+  @Test
+  func `counts a Review-flagged message deleted to Trash as Good without a rule`() async throws {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    await source.moveToTrash(StubSweepSource.message("account", 1))
+    await source.report([], for: "account")
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    let correction = try #require(try await records().first { $0.path == .correction })
+    #expect(correction.decision.reason == .reviewMessageDeleted)
+    #expect(correction.decision.label == .inbox && correction.outcome == .noAction)
+    let state = try await StateRepository.load(store)
+    #expect(state.rules.isEmpty)
+    #expect(state.corrections.map(\.label) == [.inbox])
+    #expect(await source.actions == [.orangeFlag])
+    #expect(await source.recordsOrangeFlag(on: correction.identity) == false)
+  }
+
+  @Test
+  func `ignores mail in Trash whose orange flag SpamWise didn't set`() async throws {
+    let clock = TestClock()
+    let (source, sweeper) = try await flaggedInbox(clock: clock)
+    await source.moveToTrash(StubSweepSource.message("account", 1))
+    await source.report([], for: "account")
+    await source.forgetOrangeFlags()
+    clock.advance(by: MailSweeper.flagCheckInterval + 1)
+    try await sweeper.sweep(dryRun: false, limit: 20)
+    #expect(try await records().allSatisfy { $0.path != .correction })
   }
 
   @Test(arguments: [false, true])

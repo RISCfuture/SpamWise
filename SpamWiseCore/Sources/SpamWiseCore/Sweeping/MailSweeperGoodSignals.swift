@@ -18,11 +18,12 @@ extension MailSweeper {
   private static let maximumKeptSpanSec = 3.0 * 86_400
   private static let inboxStateLimit = 1000
   private static let maximumFlagCandidates = 200
+  private static let maximumTrashLookups = 20
 
   /**
    Learns from how the user treats mail SpamWise left in the Inbox, once an account's cadence
-   allows: a cleared Review flag is a Good correction, and mail read and kept for 14 days becomes
-   a weak Good sample.
+   allows: a cleared Review flag, or a flagged message deleted to Trash, is a Good correction, and
+   mail read and kept for 14 days becomes a weak Good sample.
 
    Each read costs one Mail handler call per account, and none for an account with nothing to
    compare. A failure in one account never stops the others.
@@ -30,7 +31,7 @@ extension MailSweeper {
   func observeGoodSignals(in accounts: [MailAccount]) async {
     for account in accounts {
       guard !Task.isCancelled, (try? await currentSettings().paused) == false else { return }
-      await observe(.flags, of: account) { try await clearedReviewFlags(in: account) }
+      await observe(.flags, of: account) { try await resolvedReviewFlags(in: account) }
       await observe(.reads, of: account) { try await readAndKept(in: account) }
     }
   }
@@ -53,8 +54,14 @@ extension MailSweeper {
     try? await pass()
   }
 
-  /// Records a Good correction for each Review flag SpamWise set that the user cleared while the message stayed in the Inbox.
-  private func clearedReviewFlags(in account: MailAccount) async throws {
+  /**
+   Records a Good correction for each Review flag SpamWise set that the user cleared while the
+   message stayed in the Inbox, or whose message the user deleted to the account's Trash.
+
+   Trash is searched only for flagged messages absent from a complete read of the Inbox, a bounded
+   number of them per pass, newest first.
+   */
+  private func resolvedReviewFlags(in account: MailAccount) async throws {
     let since = now().addingTimeInterval(-Self.flagLookbackSec)
     let candidates = try await StateRepository.reviewFlagCandidates(
       store,
@@ -73,23 +80,48 @@ extension MailSweeper {
       states.uniquelyIdentified.filter { $0.flagIndex == InboxMessageState.noFlagIndex }
         .map(\.messageID)
     )
+    let inInbox = Set(states.map(\.messageID))
+    let readsWholeInbox = states.count < Self.inboxStateLimit
+    var trashLookups = 0
     for record in candidates {
       try Task.checkCancellation()
       guard let messageID = record.identity.messageID.map(GoodCandidate.normalized),
-        unflagged.contains(messageID),
-        try await source.recordsOrangeFlag(on: record.identity),
-        try await isStillInInbox(record.identity)
+        try await source.recordsOrangeFlag(on: record.identity)
       else { continue }
-      guard
-        (try? await pipeline.recordResolvedReview(
-          .flagCleared,
-          recordID: record.id,
-          adapter: source,
-          message: nil
-        )) != nil
-      else { continue }
-      await source.forgetOrangeFlag(on: record.identity)
+      if unflagged.contains(messageID) {
+        guard try await isStillInInbox(record.identity) else { continue }
+        await resolve(record, as: .flagCleared, message: nil)
+      } else if readsWholeInbox, !inInbox.contains(messageID),
+        trashLookups < Self.maximumTrashLookups
+      {
+        trashLookups += 1
+        guard let message = await trashedMessage(record.identity) else { continue }
+        await resolve(record, as: .messageDeleted, message: message)
+      }
     }
+  }
+
+  /// Records the user's resolution of a Review flag, then forgets the flag once it is recorded.
+  private func resolve(
+    _ record: DecisionRecord,
+    as resolution: ReviewResolution,
+    message: ParsedMessage?
+  ) async {
+    guard
+      (try? await pipeline.recordResolvedReview(
+        resolution,
+        recordID: record.id,
+        adapter: source,
+        message: message
+      )) != nil
+    else { return }
+    await source.forgetOrangeFlag(on: record.identity)
+  }
+
+  /// The message's copy in its account's Trash, parsed; nil when it isn't there or can't be read.
+  private func trashedMessage(_ identity: MessageIdentity) async -> ParsedMessage? {
+    guard let envelope = try? await source.trashedCopy(of: identity) else { return nil }
+    return try? MIMEParser().parse(envelope.raw)
   }
 
   /// Whether the message the record names is still where SpamWise found it, in its Inbox, rather than another message that reuses its Message-ID.
