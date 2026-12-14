@@ -50,14 +50,14 @@ struct MenuBarLabel: View {
   private static func symbol(
     _ name: String,
     describedAs title: String,
-    turnedCounterclockwiseBy radians: Double
+    turnedClockwiseBy radians: Double
   ) -> NSImage {
     let symbol = symbol(name, describedAs: title)
     guard radians != 0 else { return symbol }
     let turned = NSImage(size: symbol.size, flipped: false) { rect in
       guard let context = NSGraphicsContext.current?.cgContext else { return false }
       context.translateBy(x: rect.midX, y: rect.midY)
-      context.rotate(by: radians)
+      context.rotate(by: -radians)
       context.translateBy(x: -rect.midX, y: -rect.midY)
       symbol.draw(in: rect)
       return true
@@ -75,7 +75,7 @@ struct MenuBarLabel: View {
   private func icon(for state: FilteringState, describedAs title: String) -> NSImage {
     guard isSpinning else { return Self.symbol(state.menuBarSymbol, describedAs: title) }
     let angle = turns ? Double(spinnerFrame) / Double(Self.spinnerFrames) * 2 * .pi : 0
-    return Self.symbol(Self.spinnerSymbol, describedAs: title, turnedCounterclockwiseBy: angle)
+    return Self.symbol(Self.spinnerSymbol, describedAs: title, turnedClockwiseBy: angle)
   }
 }
 

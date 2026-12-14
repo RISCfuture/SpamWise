@@ -9,7 +9,8 @@ public enum MailboxRole: String, Sendable, CaseIterable {
   case junk
   /// The account's Sent mailbox.
   case sent
-  /// The account's Trash, the mailbox Mail deletes to.
+  /// The account's Trash, the mailbox Mail deletes to. Observing it leaves out mail Mail marks
+  /// as junk, which the user junked before deleting it.
   case trash
 }
 

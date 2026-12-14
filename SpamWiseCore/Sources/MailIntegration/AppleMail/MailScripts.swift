@@ -347,12 +347,26 @@ enum MailScripts {
         tell application "Mail" to return (every message of targetBox whose message size is \
     wantedBytes)
     end sizedMatches
+    on withoutJunkMark(hits)
+        set kept to {}
+        tell application "Mail"
+            repeat with m in hits
+                if (junk mail status of (contents of m)) is false then set end of kept to \
+    contents of m
+            end repeat
+        end tell
+        return kept
+    end withoutJunkMark
     on \(Handler.observeMessages.rawValue)(accountID, roleName, wantedID, wantedBytes)
         with timeout of \(eventTimeoutSeconds) seconds
             set targetBox to my roleBox(roleName, accountID)
-            if wantedID is "" then return my appendMatches(my sizedMatches(targetBox, \
-    wantedBytes), {})
-            return my appendMatches(my matchesIn(targetBox, wantedID, -1, wantedBytes), {})
+            if wantedID is "" then
+                set hits to my sizedMatches(targetBox, wantedBytes)
+            else
+                set hits to my matchesIn(targetBox, wantedID, -1, wantedBytes)
+            end if
+            if roleName is "\(MailboxRole.trash.rawValue)" then set hits to my withoutJunkMark(hits)
+            return my appendMatches(hits, {})
         end timeout
     end \(Handler.observeMessages.rawValue)
     on exactMessage(accountID, mailboxName, wantedLocal, wantedID, expectedBytes)

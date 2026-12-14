@@ -140,8 +140,9 @@ jobs:
         with:
           path: |
             ${{ runner.temp }}/dd-unit/Build
+            ${{ runner.temp }}/dd-unit/SDKExplicitPrecompiledModules
             ${{ runner.temp }}/dd-unit/SourcePackages
-          key: derived-unit-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+          key: derived-unit-v2-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
 
       - name: Run unit tests
         run: |
@@ -193,8 +194,9 @@ jobs:
         with:
           path: |
             ${{ runner.temp }}/dd-build/Build
+            ${{ runner.temp }}/dd-build/SDKExplicitPrecompiledModules
             ${{ runner.temp }}/dd-build/SourcePackages
-          key: derived-build-release-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+          key: derived-build-release-v2-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
 
       - name: Build both editions and the Mail extension
         run: |
@@ -244,8 +246,9 @@ jobs:
         with:
           path: |
             ${{ runner.temp }}/dd-ui/Build
+            ${{ runner.temp }}/dd-ui/SDKExplicitPrecompiledModules
             ${{ runner.temp }}/dd-ui/SourcePackages
-          key: derived-ui-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+          key: derived-ui-v2-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
 
       - name: Run UI tests
         run: |
@@ -298,8 +301,9 @@ jobs:
         with:
           path: |
             ${{ runner.temp }}/dd-docs/Build
+            ${{ runner.temp }}/dd-docs/SDKExplicitPrecompiledModules
             ${{ runner.temp }}/dd-docs/SourcePackages
-          key: derived-docs-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('SpamWiseCore/Package.resolved') }}
+          key: derived-docs-v2-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('SpamWiseCore/Package.resolved') }}
 
       - name: Build documentation
         working-directory: SpamWiseCore

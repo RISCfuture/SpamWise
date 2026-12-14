@@ -355,7 +355,7 @@ extension AppleMailAdapter {
     let copies = try await copies(of: identity, in: role, byteCount: byteCount)
     return copies.count == 1 ? copies[0] : nil
   }
-  func observedIdentity(
+  private func observedIdentity(
     of identity: MessageIdentity,
     in role: MailboxRole,
     byteCount: Int = -1
@@ -364,12 +364,18 @@ extension AppleMailAdapter {
   {
     try await copies(of: identity, in: role, byteCount: byteCount).first
   }
-  /**
-   The account's `role` mailbox copies with the identity's content, found by Message-ID or, for
-   mail without one, by `byteCount`; none when neither is known.
-   */
+  /// The identities of the account's `role` mailbox copies with the identity's content.
   private func copies(of identity: MessageIdentity, in role: MailboxRole, byteCount: Int)
     async throws -> [MessageIdentity]
+  {
+    try await copyEnvelopes(of: identity, in: role, byteCount: byteCount).map(\.identity)
+  }
+  /**
+   The account's `role` mailbox copies with the identity's content, found by Message-ID or, for
+   mail without one, by `byteCount`, and read in full; none when neither is known.
+   */
+  func copyEnvelopes(of identity: MessageIdentity, in role: MailboxRole, byteCount: Int = -1)
+    async throws -> [MailEnvelope]
   {
     guard let account = identity.accountID, identity.messageID != nil || byteCount >= 0 else {
       return []
@@ -383,8 +389,8 @@ extension AppleMailAdapter {
     guard let values = try await invoke(request).list else { throw IntegrationError.scriptFailed }
     var seen = Set<Int>()
     return try values.map(MailRow.init).filter { seen.insert($0.location.localID).inserted }
-      .compactMap(\.envelope).map(\.identity).filter {
-        $0.accountID == account && $0.contentHash == identity.contentHash
+      .compactMap(\.envelope).filter {
+        $0.identity.accountID == account && $0.identity.contentHash == identity.contentHash
       }
   }
 }

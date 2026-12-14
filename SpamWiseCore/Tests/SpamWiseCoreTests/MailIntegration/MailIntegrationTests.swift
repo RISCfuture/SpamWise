@@ -539,6 +539,41 @@ func `resolves an account's own Trash among the mailboxes Mail deletes to`() thr
   )
 }
 
+@Test
+@MainActor
+func `leaves mail that Mail marks as junk out of a Trash observation`() throws {
+  let source =
+    MailScripts.library + """
+
+      on fixtureHits()
+          using terms from application "Mail"
+              return {{message id:"junked", junk mail status:true}, ¬
+                  {message id:"deleted", junk mail status:false}}
+          end using terms from
+      end fixtureHits
+      on keptIDs()
+          set kept to {}
+          using terms from application "Mail"
+              repeat with m in my withoutJunkMark(my fixtureHits())
+                  set end of kept to message id of m
+              end repeat
+          end using terms from
+          return kept
+      end keptIDs
+      """
+  let library = try AppleScriptLibrary(source: source)
+  #expect(try library.call("keptids", []) == .list([.string("deleted")]))
+}
+
+@Test
+func `reads a deleted message's Trash copy in the request that finds it`() async throws {
+  let trashed = MailReply.message(mailbox: "Deleted Messages", localID: 9)
+  let runner = StubAppleEvents([:], observations: [.trash: [MailReply.found(trashed)]])
+  let copy = try await AppleMailAdapter(runner: runner).trashedCopy(of: MailReply.identity())
+  #expect(copy?.identity.mailbox == "Deleted Messages")
+  #expect(await runner.requests.count == 1)
+}
+
 @Test(arguments: [
   ("imap.gmail.com", "Junk", true), ("IMAP.GoogleMail.com.", "Spam", true),
   ("imap.gmail.com", "[Gmail]/Spam", false), ("imap.googlemail.com", "[Google Mail]/Spam", false),

@@ -29,9 +29,8 @@ extension AppleMailAdapter {
     await record(.applied, of: .clearOrangeFlag, on: identity)
   }
 
-  /// Finds the message in its account's Trash by Message-ID and content, and reads that copy.
+  /// Finds the message in its account's Trash by Message-ID and content, unless Mail marks it as junk.
   public func trashedCopy(of identity: MessageIdentity) async throws -> MailEnvelope? {
-    guard let trashed = try await observedIdentity(of: identity, in: .trash) else { return nil }
-    return try await resolve(trashed, scope: .recordedMailbox).envelope
+    try await copyEnvelopes(of: identity, in: .trash).first
   }
 }
