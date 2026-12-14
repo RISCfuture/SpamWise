@@ -433,6 +433,22 @@
         }
       }
     },
+    "You deleted the message SpamWise flagged for Review, so SpamWise counted it as good": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminaste el mensaje que SpamWise marcó para revisión, así que SpamWise lo contó como bueno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez supprimé le message que SpamWise avait marqué pour vérification ; SpamWise l’a donc compté comme souhaité"
+          }
+        }
+      }
+    },
     "You junk %@ from this sender": {
       "localizations": {
         "es": {

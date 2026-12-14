@@ -20,6 +20,8 @@ public enum DecisionReason: Codable, Sendable, Equatable {
   case userCorrection(scope: RuleScope, intent: CorrectionIntent?)
   /// The user cleared the orange Review flag SpamWise set and left the message in the Inbox.
   case reviewFlagCleared
+  /// The user deleted a message SpamWise flagged for Review, and it was found in the account's Trash.
+  case reviewMessageDeleted
   /// The user selected the message in Mail for correction without classifying it.
   case selectedForCorrection
   /// A synthetic message verified the provider connection.
@@ -66,6 +68,12 @@ extension DecisionReason {
       case .reviewFlagCleared:
         String(
           localized: "You cleared the Review flag, so SpamWise counted it as good",
+          bundle: .module
+        )
+      case .reviewMessageDeleted:
+        String(
+          localized:
+            "You deleted the message SpamWise flagged for Review, so SpamWise counted it as good",
           bundle: .module
         )
       case .selectedForCorrection:
@@ -116,6 +124,7 @@ extension DecisionReason {
       case let .userCorrection(scope, intent?):
         "User correction (\(scope.rawValue), \(intent.rawValue))"
       case .reviewFlagCleared: "User cleared the Review flag"
+      case .reviewMessageDeleted: "User deleted the Review-flagged message"
       case .selectedForCorrection: "Explicitly selected for correction"
       case .connectionVerified: "Claude connection verified"
       case .paused: "Filtering paused"

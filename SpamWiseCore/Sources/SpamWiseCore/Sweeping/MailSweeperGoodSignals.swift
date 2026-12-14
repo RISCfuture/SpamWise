@@ -81,7 +81,12 @@ extension MailSweeper {
         try await isStillInInbox(record.identity)
       else { continue }
       guard
-        (try? await pipeline.recordClearedReviewFlag(recordID: record.id, adapter: source)) != nil
+        (try? await pipeline.recordResolvedReview(
+          .flagCleared,
+          recordID: record.id,
+          adapter: source,
+          message: nil
+        )) != nil
       else { continue }
       await source.forgetOrangeFlag(on: record.identity)
     }

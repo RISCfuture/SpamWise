@@ -55,17 +55,25 @@ extension Pipeline {
     )
   }
   /**
-   Records that the user cleared the orange Review flag SpamWise set on a message that stayed in
-   the Inbox: a Good correction that saves no sender rule and requests no mail step.
+   Records that the user resolved an orange Review flag SpamWise set, by clearing it on a message
+   that stayed in the Inbox or by deleting the message: a Good correction that saves no sender
+   rule and requests no mail step.
 
-   The message is read through `adapter` for the example and learning.
+   - Parameters:
+     - resolution: How the user resolved the flag.
+     - recordID: The Activity record of the flagged message.
+     - adapter: The client the message is read through when `message` is nil.
+     - message: The message already read, such as its copy in Trash.
    */
-  func recordClearedReviewFlag(recordID: UUID, adapter: (any MailClientAdapter)?) async throws
-    -> DecisionRecord
-  {
+  func recordResolvedReview(
+    _ resolution: ReviewResolution,
+    recordID: UUID,
+    adapter: (any MailClientAdapter)?,
+    message: ParsedMessage?
+  ) async throws -> DecisionRecord {
     var request = CorrectionIntent.good.request(recordID: recordID, searchesAccount: false)
-    request.clearedReviewFlag = true
-    return try await correct(request, adapter: adapter, message: nil)
+    request.resolvedReview = resolution
+    return try await correct(request, adapter: adapter, message: message)
   }
   /// Corrects a record, reading its message through `adapter` when `message` is nil.
   func correct(
@@ -147,6 +155,22 @@ extension Pipeline {
   }
 }
 
+/// How the user resolved an orange Review flag SpamWise set.
+enum ReviewResolution: Sendable {
+  /// The user cleared the flag and left the message in the Inbox.
+  case flagCleared
+  /// The user deleted the message, which SpamWise found in the account's Trash.
+  case messageDeleted
+
+  /// The reason the correction records.
+  var reason: DecisionReason {
+    switch self {
+      case .flagCleared: .reviewFlagCleared
+      case .messageDeleted: .reviewMessageDeleted
+    }
+  }
+}
+
 /// One correction a user requested.
 struct CorrectionRequest: Sendable {
   /// The Activity record being corrected.
@@ -159,10 +183,10 @@ struct CorrectionRequest: Sendable {
   var trainingPlanID: String?
   /// The account the message was first received in, when it was placed in another account's training folder.
   var originAccountID: String?
-  /// Whether the correction records that the user cleared SpamWise's orange Review flag: it saves
-  /// no sender rule, gives its own reason, takes no mail step, and leaves the user's latest
+  /// How the user resolved SpamWise's orange Review flag, when the correction records that: it
+  /// saves no sender rule, gives its own reason, takes no mail step, and leaves the user's latest
   /// correction undo and the policy revision as they are.
-  var clearedReviewFlag = false
+  var resolvedReview: ReviewResolution?
   /// The category the user gave the message, replacing the model's unless the intent gives one.
   var category: MailCategory?
   /// The record of an explicitly selected message, saved with the correction that corrects it.
@@ -313,7 +337,7 @@ extension AppState {
       label: label,
       intent: request.intent
     )
-    if request.clearedReviewFlag {
+    if request.resolvedReview != nil {
       audit(change)
       preservesCorrectionUndo = true
     } else {
@@ -327,10 +351,10 @@ extension AppState {
       evidence: previous.evidence,
       decision: .init(
         label: label,
-        action: request.clearedReviewFlag
+        action: request.resolvedReview != nil
           ? .none : Pipeline.correctionAction(label),
-        reason: request.clearedReviewFlag
-          ? .reviewFlagCleared : .userCorrection(scope: scope, intent: request.intent)
+        reason: request.resolvedReview?.reason
+          ?? .userCorrection(scope: scope, intent: request.intent)
       ),
       outcome: .pending,
       path: .correction,
@@ -339,7 +363,7 @@ extension AppState {
     correction.correctedLabel = label
     correction.sampleID = sampleID
     correction.originAccountID = request.originAccountID
-    if !request.clearedReviewFlag {
+    if request.resolvedReview == nil {
       correctionUndo = CorrectionUndo(
         state: before,
         source: previous,
@@ -353,7 +377,7 @@ extension AppState {
     if let trainingKey { trainingClaims[trainingKey] = correction.id }
     return (
       correction,
-      request.clearedReviewFlag
+      request.resolvedReview != nil
         ? []
         : Pipeline.correctionSteps(
           label,
@@ -384,7 +408,7 @@ extension AppState {
     category: MailCategory?
   ) throws {
     let intent = request.intent
-    guard !isOwnAddress(address), !request.clearedReviewFlag else { return }
+    guard !isOwnAddress(address), request.resolvedReview == nil else { return }
     switch intent {
       case .unwantedMarketing:
         saveCategoryRule(category, scopedTo: address, domain: domain)
