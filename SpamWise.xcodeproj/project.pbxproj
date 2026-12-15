@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 90;
+	objectVersion = 110;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -480,7 +480,7 @@
 				AA0000000000000000000005 /* XCLocalSwiftPackageReference "SpamWiseCore" */,
 				5A0000000000000000000400 /* XCRemoteSwiftPackageReference "GitHubUpdateChecker" */,
 			);
-			preferredProjectObjectVersion = 90;
+			preferredProjectObjectVersion = 110;
 			productRefGroup = 000000000000000000000020 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
