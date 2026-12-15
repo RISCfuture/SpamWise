@@ -1,4 +1,6 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// The Activity statistics sheet.
 @MainActor
@@ -7,8 +9,8 @@ struct StatisticsScreen {
 
   private var decisions: XCUIElement { app.staticTexts["statistics.decisions"] }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.staticTexts["statistics.decisions"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -19,10 +21,10 @@ struct StatisticsScreen {
     decisions.wait(until: NSPredicate(format: "value == %@", count.formatted()))
   }
 
-  func close() -> ActivityScreen {
+  func close() throws -> ActivityScreen {
     app.buttons["statistics.done"].click()
-    XCTAssertTrue(decisions.waitForNonExistence(timeout: UITestTiming.transition))
-    return ActivityScreen.waitForLanding(in: app)
+    try #require(decisions.waitForNonExistence(timeout: UITestTiming.transition))
+    return try ActivityScreen.waitForLanding(in: app)
   }
 }
 
@@ -33,8 +35,8 @@ struct CorpusScreen {
 
   private var labels: XCUIElementQuery { app.staticTexts.identified(byPrefix: "corpus.label.") }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.staticTexts["corpus.title"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -43,19 +45,19 @@ struct CorpusScreen {
   /// Waits until the sheet lists `count` reviewed messages.
   func waitForLabelCount(_ count: Int) -> Bool { labels.waitForCount(count) }
 
-  func forgetFirstExample() {
+  func forgetFirstExample() throws {
     labels.firstMatch.click()
     app.buttons["corpus.forget"].click()
     let confirm = app.buttons["corpus.forget.confirm"]
-    XCTAssertTrue(confirm.waitForExistence(timeout: UITestTiming.transition))
+    try #require(confirm.waitForExistence(timeout: UITestTiming.transition))
     confirm.click()
   }
 
-  func close() -> ActivityScreen {
+  func close() throws -> ActivityScreen {
     app.buttons["corpus.done"].click()
-    XCTAssertTrue(
+    try #require(
       app.staticTexts["corpus.title"].waitForNonExistence(timeout: UITestTiming.transition)
     )
-    return ActivityScreen.waitForLanding(in: app)
+    return try ActivityScreen.waitForLanding(in: app)
   }
 }

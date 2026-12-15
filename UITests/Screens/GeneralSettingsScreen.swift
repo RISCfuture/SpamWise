@@ -1,4 +1,6 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// The General settings tab.
 @MainActor
@@ -7,8 +9,8 @@ struct GeneralSettingsScreen {
 
   private var dryRunToggle: XCUIElement { app.switches["settings.dryRun"] }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.switches["settings.dryRun"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -30,29 +32,29 @@ struct GeneralSettingsScreen {
   }
 
   /// Turns dry run on, which needs no confirmation.
-  func turnOnDryRun() {
+  func turnOnDryRun() throws {
     dryRunToggle.click()
-    XCTAssertTrue(waitForDryRun(true))
+    try #require(waitForDryRun(true))
   }
 
   func checkMailConnection() { app.buttons["settings.checkMail"].click() }
 
   /// Turns off the menu bar item.
-  func hideMenuBarItem() {
+  func hideMenuBarItem() throws {
     let toggle = app.switches["settings.menuBar"]
     toggle.click()
-    XCTAssertTrue(toggle.waitForSwitch(false))
+    try #require(toggle.waitForSwitch(false))
   }
 
   /// Asks to turn dry run off, which the app confirms first.
-  func requestLiveFiltering() -> LiveFilteringConfirmation {
+  func requestLiveFiltering() throws -> LiveFilteringConfirmation {
     dryRunToggle.click()
-    return LiveFilteringConfirmation.waitForLanding(in: app)
+    return try LiveFilteringConfirmation.waitForLanding(in: app)
   }
 
-  func close() -> ActivityScreen {
+  func close() throws -> ActivityScreen {
     app.typeKey("w", modifierFlags: .command)
-    return ActivityScreen.waitForLanding(in: app)
+    return try ActivityScreen.waitForLanding(in: app)
   }
 }
 
@@ -63,32 +65,32 @@ struct LiveFilteringConfirmation {
 
   private var confirmButton: XCUIElement { app.buttons["settings.dryRun.confirm"] }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.buttons["settings.dryRun.confirm"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
   }
 
-  func cancel() -> GeneralSettingsScreen {
+  func cancel() throws -> GeneralSettingsScreen {
     app.buttons["settings.dryRun.cancel"].click()
-    return dismissed()
+    return try dismissed()
   }
 
-  func confirm() -> GeneralSettingsScreen {
+  func confirm() throws -> GeneralSettingsScreen {
     confirmButton.click()
-    return dismissed()
+    return try dismissed()
   }
 
   /// Confirms a request made from the Activity window.
-  func confirmFromActivity() -> ActivityScreen {
+  func confirmFromActivity() throws -> ActivityScreen {
     confirmButton.click()
-    XCTAssertTrue(confirmButton.waitForNonExistence(timeout: UITestTiming.transition))
-    return ActivityScreen.waitForLanding(in: app)
+    try #require(confirmButton.waitForNonExistence(timeout: UITestTiming.transition))
+    return try ActivityScreen.waitForLanding(in: app)
   }
 
-  private func dismissed() -> GeneralSettingsScreen {
-    XCTAssertTrue(confirmButton.waitForNonExistence(timeout: UITestTiming.transition))
-    return GeneralSettingsScreen.waitForLanding(in: app)
+  private func dismissed() throws -> GeneralSettingsScreen {
+    try #require(confirmButton.waitForNonExistence(timeout: UITestTiming.transition))
+    return try GeneralSettingsScreen.waitForLanding(in: app)
   }
 }

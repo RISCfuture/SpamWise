@@ -108,7 +108,7 @@ Scripts/check.sh [build-token]     # package-reference, localization, Help and
                                    # compiled-resource checks, tool and package tests,
                                    # Release builds of both editions, extension and
                                    # hostless unit tests, then the diagnostics grep
-Scripts/ui-check.sh [build-token]  # development-signed XCTest UI flows (needs the team)
+Scripts/ui-check.sh [build-token]  # development-signed Swift Testing UI flows (needs the team)
 swift test --package-path SpamWiseCore --scratch-path .build/swiftpm -Xswiftc -warnings-as-errors
 swift format format -i -r SpamWise SpamWise-MAS SpamWise-download SpamWiseCore/Sources \
   SpamWiseCore/Tests MailExtension UITests UnitTests

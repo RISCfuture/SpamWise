@@ -1,4 +1,6 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// Mail action outcomes, as the correction status identifies them in `correction.status.<outcome>`.
 enum MailActionOutcome: String {
@@ -10,8 +12,8 @@ enum MailActionOutcome: String {
 struct DecisionScreen {
   let app: XCUIApplication
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(app.buttons["correction.good"].waitForExistence(timeout: UITestTiming.transition))
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(app.buttons["correction.good"].waitForExistence(timeout: UITestTiming.transition))
     return Self(app: app)
   }
 
@@ -26,52 +28,52 @@ struct DecisionScreen {
       .waitForExistence(timeout: UITestTiming.transition)
   }
 
-  func markGood() {
+  func markGood() throws {
     app.buttons["correction.good"].click()
-    waitForCorrection("inbox")
+    try waitForCorrection("inbox")
   }
 
   /// Marks the sender unwanted, confirming the warning about its unverified sender.
-  func markUnwantedSender() {
-    markWithConfirmation("correction.unwantedSender")
+  func markUnwantedSender() throws {
+    try markWithConfirmation("correction.unwantedSender")
   }
 
   /// Marks this kind of mail from the sender unwanted, confirming the warning about its unverified sender.
-  func markUnwantedMarketing() {
-    markWithConfirmation("correction.unwantedMarketing")
+  func markUnwantedMarketing() throws {
+    try markWithConfirmation("correction.unwantedMarketing")
   }
 
-  func markSpam() {
+  func markSpam() throws {
     app.buttons["correction.spam"].click()
-    waitForCorrection("junk")
+    try waitForCorrection("junk")
   }
 
-  private func markWithConfirmation(_ identifier: String) {
+  private func markWithConfirmation(_ identifier: String) throws {
     app.buttons[identifier].click()
     let confirm = app.buttons["correction.warning.confirm"]
-    XCTAssertTrue(confirm.waitForExistence(timeout: UITestTiming.transition))
+    try #require(confirm.waitForExistence(timeout: UITestTiming.transition))
     confirm.click()
-    waitForCorrection("junk")
+    try waitForCorrection("junk")
   }
 
-  func allowDomain() {
+  func allowDomain() throws {
     app.menuButtons["correction.domain"].click()
     app.menuItems["correction.domain.allow"].click()
-    waitForCorrection("inbox")
+    try waitForCorrection("inbox")
   }
 
-  func undoLatestCorrection() {
+  func undoLatestCorrection() throws {
     let undo = app.buttons["correction.undo"]
-    XCTAssertTrue(undo.waitForExistence(timeout: UITestTiming.transition))
+    try #require(undo.waitForExistence(timeout: UITestTiming.transition))
     undo.click()
     let confirm = app.buttons["correction.undo.confirm"]
-    XCTAssertTrue(confirm.waitForExistence(timeout: UITestTiming.transition))
+    try #require(confirm.waitForExistence(timeout: UITestTiming.transition))
     confirm.click()
-    XCTAssertTrue(undo.waitForNonExistence(timeout: UITestTiming.transition))
+    try #require(undo.waitForNonExistence(timeout: UITestTiming.transition))
   }
 
-  private func waitForCorrection(_ label: String) {
-    XCTAssertTrue(
+  private func waitForCorrection(_ label: String) throws {
+    try #require(
       app.staticTexts["correction.label.\(label)"].waitForExistence(
         timeout: UITestTiming.transition
       )
@@ -91,10 +93,10 @@ struct RulesScreen {
   private static let domain = "example.org"
   let app: XCUIApplication
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
     let add = app.buttons["rules.add"]
-    XCTAssertTrue(add.waitForExistence(timeout: UITestTiming.transition))
-    XCTAssertTrue(add.waitForEnabled(true))
+    try #require(add.waitForExistence(timeout: UITestTiming.transition))
+    try #require(add.waitForEnabled(true))
     return Self(app: app)
   }
 
@@ -112,17 +114,17 @@ struct RulesScreen {
 
   func waitForNoDomainRule() -> Bool { rules("domain", Self.domain).waitForCount(0) }
 
-  func addAddressRule() -> RuleFormScreen {
+  func addAddressRule() throws -> RuleFormScreen {
     app.buttons["rules.add"].click()
-    return RuleFormScreen.waitForLanding(in: app)
+    return try RuleFormScreen.waitForLanding(in: app)
   }
 
-  func editAddressRule() -> RuleFormScreen {
+  func editAddressRule() throws -> RuleFormScreen {
     let rule = rules("address", Self.address).firstMatch
-    XCTAssertTrue(rule.waitForExistence(timeout: UITestTiming.transition))
+    try #require(rule.waitForExistence(timeout: UITestTiming.transition))
     rule.click()
     app.buttons["rules.edit"].click()
-    return RuleFormScreen.waitForLanding(in: app)
+    return try RuleFormScreen.waitForLanding(in: app)
   }
 
   /// Switches to the Category Rules list and waits until the fixture domain's rule is listed.
@@ -132,9 +134,9 @@ struct RulesScreen {
       .waitForExistence(timeout: UITestTiming.transition)
   }
 
-  func close() -> ActivityScreen {
+  func close() throws -> ActivityScreen {
     app.typeKey("w", modifierFlags: .command)
-    return ActivityScreen.waitForLanding(in: app)
+    return try ActivityScreen.waitForLanding(in: app)
   }
 
   private func rule(_ scope: String, _ sender: String, _ action: SenderRuleAction) -> XCUIElement {
@@ -153,8 +155,8 @@ struct RuleFormScreen {
 
   private var saveButton: XCUIElement { app.buttons["rules.save"] }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(app.textFields["rules.value"].waitForExistence(timeout: UITestTiming.transition))
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(app.textFields["rules.value"].waitForExistence(timeout: UITestTiming.transition))
     return Self(app: app)
   }
 
@@ -166,16 +168,16 @@ struct RuleFormScreen {
     app.textFields["rules.value"].typeText(address)
   }
 
-  func blockSender() {
+  func blockSender() throws {
     app.popUpButtons["rules.action"].click()
     let block = app.menuItems["rules.action.block"]
-    XCTAssertTrue(block.waitForExistence(timeout: UITestTiming.transition))
+    try #require(block.waitForExistence(timeout: UITestTiming.transition))
     block.click()
   }
 
-  func save() -> RulesScreen {
+  func save() throws -> RulesScreen {
     saveButton.click()
-    XCTAssertTrue(saveButton.waitForNonExistence(timeout: UITestTiming.transition))
-    return RulesScreen.waitForLanding(in: app)
+    try #require(saveButton.waitForNonExistence(timeout: UITestTiming.transition))
+    return try RulesScreen.waitForLanding(in: app)
   }
 }

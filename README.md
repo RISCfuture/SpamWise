@@ -47,7 +47,7 @@ the shared views show update controls only when one is present. See
 | `SpamWise/` | The `SpamWise Common` framework: app model, every view and Settings, the Help book, string catalogs |
 | `SpamWise-MAS/`, `SpamWise-download/` | Edition entry points, Info.plists and entitlements |
 | `MailExtension/` | The Mail extension, which deliberately leaves every message to Mail |
-| `UnitTests/`, `UITests/` | Hostless framework tests and XCTest UI flows |
+| `UnitTests/`, `UITests/` | Hostless framework tests and Swift Testing UI flows |
 | `eval/` | Five synthetic fixtures, their seed state and mock verdicts |
 | `Scripts/` | Check, packaging and runtime-probe scripts |
 | `Tools/` | Research harnesses: corpus preparation, document worker, preference probe, site generator |
@@ -140,7 +140,7 @@ scheme with automatic signing to try the app.
 
 ```sh
 Scripts/check.sh            # CI's unsigned checks, with warnings as errors
-Scripts/ui-check.sh         # XCTest UI flows; development-signed
+Scripts/ui-check.sh         # Swift Testing UI flows; development-signed
 ```
 
 `check.sh` checks local package references, package localizations, the Help book, and

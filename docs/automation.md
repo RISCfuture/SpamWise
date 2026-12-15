@@ -68,7 +68,7 @@ The native UI test is opt-in. It runs all four intents out of process through
 `AppIntentsTesting` against one isolated fixture app: a mock classifier, one
 synthetic selected message, and every other Mail script denied, so it makes no
 provider call and no Mail operation. Install and launch the current signed debug
-build so macOS indexes it, then pass its absolute path so XCTest launches the same
+build so macOS indexes it, then pass its absolute path so the UI tests launch the same
 app that App Intents resolves:
 
 ```sh
@@ -83,7 +83,7 @@ corrections, undo, corpus management and statistics.
 ### Registration problems
 
 Keep only the test's SpamWise process running. Every SpamWise build shares the bundle
-identifier, so with two running, intent execution can reach one process while XCTest
+identifier, so with two running, intent execution can reach one process while a UI test
 inspects the other's temporary store. The explicit app path applies to every app
 launch in the suite.
 

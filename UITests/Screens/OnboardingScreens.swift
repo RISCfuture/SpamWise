@@ -1,27 +1,29 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 @MainActor
 struct IntroductionScreen {
   let app: XCUIApplication
 
   /// Launches first-run setup with isolated storage and a Mail connection that is always denied.
-  static func launchOffline() -> Self {
+  static func launchOffline() throws -> Self {
     let app = UITestApplication.launch(arguments: ["--ui-testing"])
-    XCTAssertTrue(app.staticTexts["setup.intro"].waitForExistence(timeout: UITestTiming.launch))
+    try #require(app.staticTexts["setup.intro"].waitForExistence(timeout: UITestTiming.launch))
     return Self(app: app)
   }
 
-  func continueSetup() -> CredentialScreen {
+  func continueSetup() throws -> CredentialScreen {
     app.buttons["setup.continue"].click()
-    return CredentialScreen.waitForLanding(in: app)
+    return try CredentialScreen.waitForLanding(in: app)
   }
 
   /// Goes through every setup step without a provider or Mail permission.
-  func completeOfflineSetup() -> ActivityScreen {
-    let mail = continueSetup().continueSetup()
+  func completeOfflineSetup() throws -> ActivityScreen {
+    let mail = try continueSetup().continueSetup()
     mail.checkMailPermission()
-    XCTAssertTrue(mail.waitForPermissionDenied())
-    return mail.continueSetup().continueSetup().continueSetup().finish()
+    try #require(mail.waitForPermissionDenied())
+    return try mail.continueSetup().continueSetup().continueSetup().finish()
   }
 }
 
@@ -31,8 +33,8 @@ struct CredentialScreen {
 
   private var consent: XCUIElement { app.switches["provider.consent"] }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.secureTextFields["setup.key"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -43,9 +45,9 @@ struct CredentialScreen {
 
   func toggleMailSharing() { consent.click() }
 
-  func continueSetup() -> MailSetupScreen {
+  func continueSetup() throws -> MailSetupScreen {
     app.buttons["setup.continue"].click()
-    return MailSetupScreen.waitForLanding(in: app)
+    return try MailSetupScreen.waitForLanding(in: app)
   }
 }
 
@@ -53,8 +55,8 @@ struct CredentialScreen {
 struct MailSetupScreen {
   let app: XCUIApplication
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(app.buttons["mail.check"].waitForExistence(timeout: UITestTiming.transition))
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(app.buttons["mail.check"].waitForExistence(timeout: UITestTiming.transition))
     return Self(app: app)
   }
 
@@ -65,9 +67,9 @@ struct MailSetupScreen {
     app.staticTexts["mail.permissionDenied"].waitForExistence(timeout: UITestTiming.transition)
   }
 
-  func continueSetup() -> CategoryPreferencesScreen {
+  func continueSetup() throws -> CategoryPreferencesScreen {
     app.buttons["setup.continue"].click()
-    return CategoryPreferencesScreen.waitForLanding(in: app)
+    return try CategoryPreferencesScreen.waitForLanding(in: app)
   }
 }
 
@@ -79,8 +81,8 @@ enum GraymailChoice: Int { case keep, flag, junk }
 struct CategoryPreferencesScreen {
   let app: XCUIApplication
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.radioGroups["preferences.promotion"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -99,9 +101,9 @@ struct CategoryPreferencesScreen {
     segment(choice, for: category).waitForSelection()
   }
 
-  func continueSetup() -> TrainingSetupScreen {
+  func continueSetup() throws -> TrainingSetupScreen {
     app.buttons["setup.continue"].click()
-    return TrainingSetupScreen.waitForLanding(in: app)
+    return try TrainingSetupScreen.waitForLanding(in: app)
   }
 }
 
@@ -110,8 +112,8 @@ struct CategoryPreferencesScreen {
 struct TrainingSetupScreen {
   let app: XCUIApplication
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.staticTexts["setup.training"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -123,9 +125,9 @@ struct TrainingSetupScreen {
       .firstMatch.waitForExistence(timeout: UITestTiming.transition)
   }
 
-  func continueSetup() -> FinishSetupScreen {
+  func continueSetup() throws -> FinishSetupScreen {
     app.buttons["setup.continue"].click()
-    return FinishSetupScreen.waitForLanding(in: app)
+    return try FinishSetupScreen.waitForLanding(in: app)
   }
 }
 
@@ -133,13 +135,13 @@ struct TrainingSetupScreen {
 struct FinishSetupScreen {
   let app: XCUIApplication
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(app.buttons["setup.finish"].waitForExistence(timeout: UITestTiming.transition))
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(app.buttons["setup.finish"].waitForExistence(timeout: UITestTiming.transition))
     return Self(app: app)
   }
 
-  func finish() -> ActivityScreen {
+  func finish() throws -> ActivityScreen {
     app.buttons["setup.finish"].click()
-    return ActivityScreen.waitForLanding(in: app)
+    return try ActivityScreen.waitForLanding(in: app)
   }
 }

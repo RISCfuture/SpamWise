@@ -1,82 +1,90 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// Leaving dry run, which the app confirms first.
-final class DryRunTests: UITestCase {
-  @MainActor
-  func testCancellingLiveFilteringKeepsDryRunOn() {
-    let settings = ActivityScreen.launchCorrectionFixture().openGeneralSettings()
-    settings.turnOnDryRun()
-    let cancelled = settings.requestLiveFiltering().cancel()
-    XCTAssertTrue(cancelled.waitForDryRun(true))
+@MainActor
+@Suite
+struct `Dry run` {
+  @Test
+  func `Cancelling live filtering keeps dry run on`() throws {
+    let settings = try ActivityScreen.launchCorrectionFixture().openGeneralSettings()
+    try settings.turnOnDryRun()
+    let cancelled = try settings.requestLiveFiltering().cancel()
+    try #require(cancelled.waitForDryRun(true))
   }
 
-  @MainActor
-  func testConfirmingLiveFilteringFromSettingsOrActivityResumesFiltering() {
-    let settings = ActivityScreen.launchCorrectionFixture().openGeneralSettings()
-    settings.turnOnDryRun()
-    let confirmed = settings.requestLiveFiltering().confirm()
-    XCTAssertTrue(confirmed.waitForDryRun(false))
-    confirmed.turnOnDryRun()
-    let activity = confirmed.close().startFiltering().confirmFromActivity()
-    XCTAssertTrue(activity.waitForMode(.filtering))
+  @Test
+  func `Confirming live filtering from Settings or activity resumes filtering`() throws {
+    let settings = try ActivityScreen.launchCorrectionFixture().openGeneralSettings()
+    try settings.turnOnDryRun()
+    let confirmed = try settings.requestLiveFiltering().confirm()
+    try #require(confirmed.waitForDryRun(false))
+    try confirmed.turnOnDryRun()
+    let activity = try confirmed.close().startFiltering().confirmFromActivity()
+    try #require(activity.waitForMode(.filtering))
   }
 }
 
 /// Hiding the menu bar item, after which Activity stays reachable.
-final class MenuBarItemTests: UITestCase {
-  @MainActor
-  func testActivityReopensFromItsURLWithTheMenuBarItemHidden() {
-    let settings = ActivityScreen.launchCorrectionFixture().openGeneralSettings()
-    settings.hideMenuBarItem()
-    let activity = settings.close()
-    activity.close()
-    XCTAssertTrue(activity.reopenFromURL())
+@MainActor
+@Suite
+struct `Menu bar item` {
+  @Test
+  func `Activity reopens from its URL with the menu bar item hidden`() throws {
+    let settings = try ActivityScreen.launchCorrectionFixture().openGeneralSettings()
+    try settings.hideMenuBarItem()
+    let activity = try settings.close()
+    try activity.close()
+    try #require(activity.reopenFromURL())
   }
 }
 
 /// Spamhaus domain lookups, whose terms must be accepted again for each service.
-final class SpamhausSettingsTests: UITestCase {
-  @MainActor
-  func testEnablingSpamhausAsksToAcceptItsTerms() {
-    let evidence = ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
-    evidence.enableSpamhaus()
-    XCTAssertTrue(evidence.waitForTermsNotice(true))
-    evidence.acceptTerms()
-    XCTAssertTrue(evidence.waitForTermsNotice(false))
+@MainActor
+@Suite
+struct `Spamhaus settings` {
+  @Test
+  func `Enabling Spamhaus asks to accept its terms`() throws {
+    let evidence = try ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
+    try evidence.enableSpamhaus()
+    try #require(evidence.waitForTermsNotice(true))
+    try evidence.acceptTerms()
+    try #require(evidence.waitForTermsNotice(false))
   }
 
-  @MainActor
-  func testSwitchingToHTTPSResetsConsentAndAsksForAQueryKey() {
-    let evidence = ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
-    evidence.enableSpamhaus()
-    evidence.acceptTerms()
-    evidence.selectHTTPS()
-    XCTAssertTrue(evidence.waitForQueryKeyField(true))
-    XCTAssertTrue(evidence.waitForQueryKeySaveEnabled(false))
-    XCTAssertTrue(evidence.waitForTermsAccepted(false))
-    XCTAssertTrue(evidence.waitForTermsNotice(true))
+  @Test
+  func `Switching to HTTPS resets consent and asks for a query key`() throws {
+    let evidence = try ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
+    try evidence.enableSpamhaus()
+    try evidence.acceptTerms()
+    try evidence.selectHTTPS()
+    try #require(evidence.waitForQueryKeyField(true))
+    try #require(evidence.waitForQueryKeySaveEnabled(false))
+    try #require(evidence.waitForTermsAccepted(false))
+    try #require(evidence.waitForTermsNotice(true))
   }
 
-  @MainActor
-  func testHTTPSServiceAndConsentPersistAfterReopening() {
-    let evidence = ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
-    evidence.enableSpamhaus()
-    evidence.selectHTTPS()
-    evidence.acceptTerms()
-    let reopened = evidence.close().openEvidenceSettings()
-    XCTAssertTrue(reopened.waitForQueryKeyField(true))
-    XCTAssertTrue(reopened.waitForTermsAccepted(true))
+  @Test
+  func `HTTPS service and consent persist after reopening`() throws {
+    let evidence = try ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
+    try evidence.enableSpamhaus()
+    try evidence.selectHTTPS()
+    try evidence.acceptTerms()
+    let reopened = try evidence.close().openEvidenceSettings()
+    try #require(reopened.waitForQueryKeyField(true))
+    try #require(reopened.waitForTermsAccepted(true))
   }
 
-  @MainActor
-  func testSwitchingBackToPublicDNSResetsConsentAndHidesTheQueryKey() {
-    let evidence = ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
-    evidence.enableSpamhaus()
-    evidence.selectHTTPS()
-    evidence.acceptTerms()
-    evidence.selectPublicDNS()
-    XCTAssertTrue(evidence.waitForQueryKeyField(false))
-    XCTAssertTrue(evidence.waitForTermsAccepted(false))
-    XCTAssertTrue(evidence.waitForTermsNotice(true))
+  @Test
+  func `Switching back to public DNS resets consent and hides the query key`() throws {
+    let evidence = try ActivityScreen.launchCorrectionFixture().openEvidenceSettings()
+    try evidence.enableSpamhaus()
+    try evidence.selectHTTPS()
+    try evidence.acceptTerms()
+    try evidence.selectPublicDNS()
+    try #require(evidence.waitForQueryKeyField(false))
+    try #require(evidence.waitForTermsAccepted(false))
+    try #require(evidence.waitForTermsNotice(true))
   }
 }

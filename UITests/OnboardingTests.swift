@@ -1,66 +1,73 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// First-run setup without a provider or Mail permission.
-final class OnboardingTests: UITestCase {
-  @MainActor
-  func testProviderMailSharingStartsOffAndFollowsItsSwitch() {
-    let credential = IntroductionScreen.launchOffline().continueSetup()
-    XCTAssertTrue(credential.waitForMailSharing(false))
+@MainActor
+@Suite
+struct `Onboarding` {
+  @Test
+  func `Provider Mail sharing starts off and follows its switch`() throws {
+    let credential = try IntroductionScreen.launchOffline().continueSetup()
+    try #require(credential.waitForMailSharing(false))
     credential.toggleMailSharing()
-    XCTAssertTrue(credential.waitForMailSharing(true))
+    try #require(credential.waitForMailSharing(true))
     credential.toggleMailSharing()
-    XCTAssertTrue(credential.waitForMailSharing(false))
+    try #require(credential.waitForMailSharing(false))
   }
 
-  @MainActor
-  func testMailStepReportsDeniedPermission() {
-    let mail = IntroductionScreen.launchOffline().continueSetup().continueSetup()
+  @Test
+  func `Mail step reports denied permission`() throws {
+    let mail = try IntroductionScreen.launchOffline().continueSetup().continueSetup()
     mail.checkMailPermission()
-    XCTAssertTrue(mail.waitForPermissionDenied())
+    try #require(mail.waitForPermissionDenied())
   }
 
-  @MainActor
-  func testSetupPreferenceAppliesInSettings() {
-    let mail = IntroductionScreen.launchOffline().continueSetup().continueSetup()
-    let preferences = mail.continueSetup()
-    XCTAssertTrue(preferences.waitForChoice(.flag, for: "promotion"))
+  @Test
+  func `Setup preference applies in Settings`() throws {
+    let mail = try IntroductionScreen.launchOffline().continueSetup().continueSetup()
+    let preferences = try mail.continueSetup()
+    try #require(preferences.waitForChoice(.flag, for: "promotion"))
     preferences.choose(.junk, for: "promotion")
-    let settings = preferences.continueSetup().continueSetup().finish().openPreferencesSettings()
-    XCTAssertTrue(settings.waitForChoice(.junk, for: "promotion"))
+    let settings = try preferences.continueSetup().continueSetup().finish()
+      .openPreferencesSettings()
+    try #require(settings.waitForChoice(.junk, for: "promotion"))
   }
 
-  @MainActor
-  func testTrainingStepOffersFolderCreationAndCanBeSkipped() {
-    let mail = IntroductionScreen.launchOffline().continueSetup().continueSetup()
-    let training = mail.continueSetup().continueSetup()
-    XCTAssertTrue(training.waitForCreationOffer())
-    _ = training.continueSetup().finish()
+  @Test
+  func `Training step offers folder creation and can be skipped`() throws {
+    let mail = try IntroductionScreen.launchOffline().continueSetup().continueSetup()
+    let training = try mail.continueSetup().continueSetup()
+    try #require(training.waitForCreationOffer())
+    _ = try training.continueSetup().finish()
   }
 
-  @MainActor
-  func testFinishingWithoutMailPermissionShowsMailNotAuthorized() {
-    let activity = IntroductionScreen.launchOffline().completeOfflineSetup()
-    XCTAssertTrue(activity.waitForMode(.mailNotAuthorized))
+  @Test
+  func `Finishing without Mail permission shows Mail not authorized`() throws {
+    let activity = try IntroductionScreen.launchOffline().completeOfflineSetup()
+    try #require(activity.waitForMode(.mailNotAuthorized))
   }
 
-  @MainActor
-  func testDryRunStaysOnAndLockedWithoutMailPermission() {
-    let settings = IntroductionScreen.launchOffline().completeOfflineSetup().openGeneralSettings()
-    XCTAssertTrue(settings.waitForDryRun(true))
-    XCTAssertTrue(settings.waitForDryRunChangeable(false))
+  @Test
+  func `Dry run stays on and locked without Mail permission`() throws {
+    let settings = try IntroductionScreen.launchOffline().completeOfflineSetup()
+      .openGeneralSettings()
+    try #require(settings.waitForDryRun(true))
+    try #require(settings.waitForDryRunChangeable(false))
   }
 
-  @MainActor
-  func testSettingsMailCheckReportsDeniedPermission() {
-    let settings = IntroductionScreen.launchOffline().completeOfflineSetup().openGeneralSettings()
+  @Test
+  func `Settings Mail check reports denied permission`() throws {
+    let settings = try IntroductionScreen.launchOffline().completeOfflineSetup()
+      .openGeneralSettings()
     settings.checkMailConnection()
-    XCTAssertTrue(settings.waitForMailPermissionDenied())
+    try #require(settings.waitForMailPermissionDenied())
   }
 
-  @MainActor
-  func testPausingShowsPausedMode() {
-    let activity = IntroductionScreen.launchOffline().completeOfflineSetup()
+  @Test
+  func `Pausing shows paused mode`() throws {
+    let activity = try IntroductionScreen.launchOffline().completeOfflineSetup()
     activity.pause()
-    XCTAssertTrue(activity.waitForMode(.paused))
+    try #require(activity.waitForMode(.paused))
   }
 }

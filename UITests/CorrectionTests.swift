@@ -1,124 +1,134 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// Corrections of the fixture's recorded Junk decision while every Mail action fails.
-final class CorrectionTests: UITestCase {
-  @MainActor
-  func testStatisticsCountTheRecordedDecisionAndHideTheSelectionFromCorrections() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    _ = activity.openFixture()
-    XCTAssertTrue(activity.canMarkSelectionAsUnwantedSender())
-    let statistics = activity.openStatistics()
-    XCTAssertTrue(statistics.waitForDecisionCount(1))
-    XCTAssertFalse(activity.canMarkSelectionAsUnwantedSender())
+@MainActor
+@Suite
+struct `Corrections` {
+  @Test
+  func `Statistics count the recorded decision and hide the selection from corrections`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    _ = try activity.openFixture()
+    let offered = try activity.canMarkSelectionAsUnwantedSender()
+    try #require(offered)
+    let statistics = try activity.openStatistics()
+    try #require(statistics.waitForDecisionCount(1))
+    let stillOffered = try activity.canMarkSelectionAsUnwantedSender()
+    try #require(!stillOffered)
   }
 
-  @MainActor
-  func testInspectorOmitsThreatAssessmentWhenNoDetectorRan() {
-    let detail = ActivityScreen.launchCorrectionFixture().openFixture()
-    XCTAssertTrue(detail.waitForNoThreatAssessment())
+  @Test
+  func `Inspector omits threat assessment when no detector ran`() throws {
+    let detail = try ActivityScreen.launchCorrectionFixture().openFixture()
+    try #require(detail.waitForNoThreatAssessment())
   }
 
-  @MainActor
-  func testGoodCorrectionSavesAllowRuleDespiteFailedMailAction() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    let detail = activity.openFixture()
-    detail.markGood()
-    XCTAssertTrue(detail.waitForMailAction(.failed))
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForAddressRule(.allow))
-    XCTAssertTrue(rules.waitForNoDomainRule())
+  @Test
+  func `Good correction saves allow rule despite failed Mail action`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    let detail = try activity.openFixture()
+    try detail.markGood()
+    try #require(detail.waitForMailAction(.failed))
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForAddressRule(.allow))
+    try #require(rules.waitForNoDomainRule())
   }
 
-  @MainActor
-  func testUnwantedSenderCorrectionReplacesAllowRuleWithBlock() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    let detail = activity.openFixture()
-    detail.markGood()
-    detail.markUnwantedSender()
-    XCTAssertTrue(detail.waitForMailAction(.failed))
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForAddressRule(.block))
-    XCTAssertTrue(rules.waitForNoDomainRule())
+  @Test
+  func `Unwanted sender correction replaces allow rule with block`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    let detail = try activity.openFixture()
+    try detail.markGood()
+    try detail.markUnwantedSender()
+    try #require(detail.waitForMailAction(.failed))
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForAddressRule(.block))
+    try #require(rules.waitForNoDomainRule())
   }
 
-  @MainActor
-  func testDomainCorrectionReplacesTheContradictingAddressRule() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    let detail = activity.openFixture()
-    detail.markUnwantedSender()
-    detail.allowDomain()
-    XCTAssertTrue(detail.waitForMailAction(.failed))
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForNoAddressRule())
-    XCTAssertTrue(rules.waitForDomainRule(.allow))
+  @Test
+  func `Domain correction replaces the contradicting address rule`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    let detail = try activity.openFixture()
+    try detail.markUnwantedSender()
+    try detail.allowDomain()
+    try #require(detail.waitForMailAction(.failed))
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForNoAddressRule())
+    try #require(rules.waitForDomainRule(.allow))
   }
 
-  @MainActor
-  func testDomainCorrectionKeepsAnAgreeingAddressRule() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    let detail = activity.openFixture()
-    detail.markGood()
-    detail.allowDomain()
-    XCTAssertTrue(detail.waitForMailAction(.failed))
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForAddressRule(.allow))
-    XCTAssertTrue(rules.waitForDomainRule(.allow))
+  @Test
+  func `Domain correction keeps an agreeing address rule`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    let detail = try activity.openFixture()
+    try detail.markGood()
+    try detail.allowDomain()
+    try #require(detail.waitForMailAction(.failed))
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForAddressRule(.allow))
+    try #require(rules.waitForDomainRule(.allow))
   }
 
-  @MainActor
-  func testUnwantedMarketingCorrectionKeepsUnverifiedSendersRulesAndListsItsCategoryRule() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    let detail = activity.openFixture()
-    detail.markGood()
-    detail.allowDomain()
-    detail.markUnwantedMarketing()
-    XCTAssertTrue(detail.waitForMailAction(.failed))
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForAddressRule(.allow))
-    XCTAssertTrue(rules.waitForDomainRule(.allow))
-    XCTAssertTrue(rules.waitForCategoryRule())
+  @Test
+  func `Unwanted marketing correction keeps unverified senders rules and lists its category rule`()
+    throws
+  {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    let detail = try activity.openFixture()
+    try detail.markGood()
+    try detail.allowDomain()
+    try detail.markUnwantedMarketing()
+    try #require(detail.waitForMailAction(.failed))
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForAddressRule(.allow))
+    try #require(rules.waitForDomainRule(.allow))
+    try #require(rules.waitForCategoryRule())
   }
 
-  @MainActor
-  func testUndoRestoresRulesFromBeforeTheLatestCorrection() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    let detail = activity.openFixture()
-    detail.markUnwantedSender()
-    detail.markGood()
-    detail.undoLatestCorrection()
-    XCTAssertTrue(activity.openRulesSettings().waitForAddressRule(.block))
+  @Test
+  func `Undo restores rules from before the latest correction`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    let detail = try activity.openFixture()
+    try detail.markUnwantedSender()
+    try detail.markGood()
+    try detail.undoLatestCorrection()
+    try #require(activity.openRulesSettings().waitForAddressRule(.block))
   }
 
-  @MainActor
-  func testForgettingReviewedMessageKeepsItsSenderRule() {
-    let activity = ActivityScreen.launchCorrectionFixture()
-    activity.openFixture().markUnwantedSender()
-    let corpus = activity.openCorpus()
-    XCTAssertTrue(corpus.waitForLabelCount(1))
-    corpus.forgetFirstExample()
-    XCTAssertTrue(corpus.waitForLabelCount(0))
-    XCTAssertTrue(corpus.close().openRulesSettings().waitForAddressRule(.block))
+  @Test
+  func `Forgetting reviewed message keeps its sender rule`() throws {
+    let activity = try ActivityScreen.launchCorrectionFixture()
+    try activity.openFixture().markUnwantedSender()
+    let corpus = try activity.openCorpus()
+    try #require(corpus.waitForLabelCount(1))
+    try corpus.forgetFirstExample()
+    try #require(corpus.waitForLabelCount(0))
+    try #require(corpus.close().openRulesSettings().waitForAddressRule(.block))
   }
 }
 
 /// Sender rules added and edited by hand in the Rules settings tab.
-final class SenderRuleEditingTests: UITestCase {
-  @MainActor
-  func testNewRuleNeedsAnAddressAndAllowsBySender() {
-    let rules = ActivityScreen.launchCorrectionFixture().openRulesSettings()
-    let form = rules.addAddressRule()
-    XCTAssertTrue(form.waitForSaveEnabled(false))
+@MainActor
+@Suite
+struct `Sender rule editing` {
+  @Test
+  func `New rule needs an address and allows by sender`() throws {
+    let rules = try ActivityScreen.launchCorrectionFixture().openRulesSettings()
+    let form = try rules.addAddressRule()
+    try #require(form.waitForSaveEnabled(false))
     form.enterAddress("newsletter@example.org")
-    XCTAssertTrue(form.save().waitForAddressRule(.allow))
+    try #require(form.save().waitForAddressRule(.allow))
   }
 
-  @MainActor
-  func testEditingRuleCanBlockTheSender() {
-    let rules = ActivityScreen.launchCorrectionFixture().openRulesSettings()
-    let form = rules.addAddressRule()
+  @Test
+  func `Editing rule can block the sender`() throws {
+    let rules = try ActivityScreen.launchCorrectionFixture().openRulesSettings()
+    let form = try rules.addAddressRule()
     form.enterAddress("newsletter@example.org")
-    let edited = form.save().editAddressRule()
-    edited.blockSender()
-    XCTAssertTrue(edited.save().waitForAddressRule(.block))
+    let edited = try form.save().editAddressRule()
+    try edited.blockSender()
+    try #require(edited.save().waitForAddressRule(.block))
   }
 }

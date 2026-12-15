@@ -17,7 +17,7 @@ excluded:
   - DerivedData
 
 disabled_rules:
-  # Nimble is not a dependency; the tests use XCTest and Swift Testing.
+  # Nimble is not a dependency; the tests use Swift Testing.
   - prefer_nimble
   # swift-format owns layout, and it wraps a long call chain with some calls sharing a line.
   - multiline_function_chains

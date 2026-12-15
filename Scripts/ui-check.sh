@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Runs the XCTest UI flows against a development-signed App Store edition.
+# Runs the Swift Testing UI flows against a development-signed App Store edition.
 #
 #   Scripts/ui-check.sh [build-token]
 #

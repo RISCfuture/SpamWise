@@ -1,4 +1,6 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// The Spamhaus controls in the Advanced settings tab.
 @MainActor
@@ -11,8 +13,8 @@ struct EvidenceScreen {
   private var queryKeyField: XCUIElement { app.secureTextFields["spamhaus.key"] }
   private var consent: XCUIElement { app.switches["spamhaus.consent"] }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(
       app.switches["spamhaus.enabled"].waitForExistence(timeout: UITestTiming.transition)
     )
     return Self(app: app)
@@ -40,33 +42,33 @@ struct EvidenceScreen {
     app.buttons["spamhaus.saveKey"].waitForEnabled(isEnabled)
   }
 
-  func enableSpamhaus() {
+  func enableSpamhaus() throws {
     app.switches["spamhaus.enabled"].click()
-    XCTAssertTrue(
+    try #require(
       app.popUpButtons["spamhaus.transport"].waitForExistence(timeout: UITestTiming.transition)
     )
   }
 
-  func acceptTerms() {
+  func acceptTerms() throws {
     consent.scrollIntoViewAndClick(
       within: app.scrollViews.containing(.switch, identifier: "spamhaus.consent").firstMatch
     )
-    XCTAssertTrue(waitForTermsAccepted(true))
+    try #require(waitForTermsAccepted(true))
   }
 
-  func selectHTTPS() { selectService("spamhaus.transport.https") }
+  func selectHTTPS() throws { try selectService("spamhaus.transport.https") }
 
-  func selectPublicDNS() { selectService("spamhaus.transport.publicDNS") }
+  func selectPublicDNS() throws { try selectService("spamhaus.transport.publicDNS") }
 
-  func close() -> ActivityScreen {
+  func close() throws -> ActivityScreen {
     app.typeKey("w", modifierFlags: .command)
-    return ActivityScreen.waitForLanding(in: app)
+    return try ActivityScreen.waitForLanding(in: app)
   }
 
-  private func selectService(_ identifier: String) {
+  private func selectService(_ identifier: String) throws {
     app.popUpButtons["spamhaus.transport"].click()
     let service = app.menuItems[identifier]
-    XCTAssertTrue(service.waitForExistence(timeout: UITestTiming.transition))
+    try #require(service.waitForExistence(timeout: UITestTiming.transition))
     service.click()
   }
 }

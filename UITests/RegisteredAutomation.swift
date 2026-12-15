@@ -1,6 +1,8 @@
 import AppIntents
 import AppIntentsTesting
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 @MainActor
 struct RegisteredAutomation {
@@ -23,7 +25,7 @@ struct RegisteredAutomation {
   func reply(to intent: AnyAppIntent) async throws -> [String: String] {
     let result = try await intent.run()
     let text: String = try result.value
-    return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: String])
+    return try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: String])
   }
 
   func status() async throws -> [String: Any] {
@@ -35,15 +37,15 @@ struct RegisteredAutomation {
   func exportDiagnostics() async throws -> [String: Any] {
     let result = try await definitions.intents["ExportSpamWiseDiagnosticsIntent"].makeIntent().run()
     let file: IntentFile = try result.value
-    XCTAssertEqual(file.filename, "SpamWise-diagnostics.json")
+    try #require(file.filename == "SpamWise-diagnostics.json")
     return try diagnostics(file.data)
   }
 
   private func diagnostics(_ data: Data) throws -> [String: Any] {
-    let text = try XCTUnwrap(String(data: data, encoding: .utf8))
+    let text = try #require(String(data: data, encoding: .utf8))
     for privateValue in ["newsletter@example.org", "Your weekly digest", "ui-test"] {
-      XCTAssertFalse(text.contains(privateValue))
+      try #require(!text.contains(privateValue))
     }
-    return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
   }
 }

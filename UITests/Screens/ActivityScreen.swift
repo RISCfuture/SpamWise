@@ -1,4 +1,6 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// The filtering states the Activity footer identifies as `activity.mode.<state>`.
 enum FilteringMode: String {
@@ -17,16 +19,16 @@ struct ActivityScreen {
    - Parameter automation: Whether Mail instead returns one synthetic selected message, for
      App Intents.
    */
-  static func launchCorrectionFixture(automation: Bool = false) -> Self {
+  static func launchCorrectionFixture(automation: Bool = false) throws -> Self {
     let app = UITestApplication.launch(
       arguments: ["--ui-testing", "--ui-corrections"] + (automation ? ["--ui-automation"] : [])
     )
-    XCTAssertTrue(modes(in: app).firstMatch.waitForExistence(timeout: UITestTiming.launch))
+    try #require(modes(in: app).firstMatch.waitForExistence(timeout: UITestTiming.launch))
     return Self(app: app)
   }
 
-  static func waitForLanding(in app: XCUIApplication) -> Self {
-    XCTAssertTrue(modes(in: app).firstMatch.waitForExistence(timeout: UITestTiming.transition))
+  static func waitForLanding(in app: XCUIApplication) throws -> Self {
+    try #require(modes(in: app).firstMatch.waitForExistence(timeout: UITestTiming.transition))
     return Self(app: app)
   }
 
@@ -40,41 +42,41 @@ struct ActivityScreen {
       .waitForExistence(timeout: UITestTiming.transition)
   }
 
-  func openFixture() -> DecisionScreen {
+  func openFixture() throws -> DecisionScreen {
     let subject = app.staticTexts[Self.fixtureSubject]
-    XCTAssertTrue(subject.waitForExistence(timeout: UITestTiming.transition))
+    try #require(subject.waitForExistence(timeout: UITestTiming.transition))
     subject.click()
-    return DecisionScreen.waitForLanding(in: app)
+    return try DecisionScreen.waitForLanding(in: app)
   }
 
-  func openRulesSettings() -> RulesScreen {
-    openSettingsPane("Rules")
-    return RulesScreen.waitForLanding(in: app)
+  func openRulesSettings() throws -> RulesScreen {
+    try openSettingsPane("Rules")
+    return try RulesScreen.waitForLanding(in: app)
   }
 
-  func openGeneralSettings() -> GeneralSettingsScreen {
-    openSettingsPane("General")
-    return GeneralSettingsScreen.waitForLanding(in: app)
+  func openGeneralSettings() throws -> GeneralSettingsScreen {
+    try openSettingsPane("General")
+    return try GeneralSettingsScreen.waitForLanding(in: app)
   }
 
-  func openPreferencesSettings() -> CategoryPreferencesScreen {
-    openSettingsPane("Mail Choices")
-    return CategoryPreferencesScreen.waitForLanding(in: app)
+  func openPreferencesSettings() throws -> CategoryPreferencesScreen {
+    try openSettingsPane("Mail Choices")
+    return try CategoryPreferencesScreen.waitForLanding(in: app)
   }
 
-  func openEvidenceSettings() -> EvidenceScreen {
-    openSettingsPane("Advanced")
-    return EvidenceScreen.waitForLanding(in: app)
+  func openEvidenceSettings() throws -> EvidenceScreen {
+    try openSettingsPane("Advanced")
+    return try EvidenceScreen.waitForLanding(in: app)
   }
 
-  func openStatistics() -> StatisticsScreen {
+  func openStatistics() throws -> StatisticsScreen {
     app.buttons["activity.statistics"].click()
-    return StatisticsScreen.waitForLanding(in: app)
+    return try StatisticsScreen.waitForLanding(in: app)
   }
 
-  func openCorpus() -> CorpusScreen {
+  func openCorpus() throws -> CorpusScreen {
     openMenuItem("Reviewed Messages", in: "Tools").click()
-    return CorpusScreen.waitForLanding(in: app)
+    return try CorpusScreen.waitForLanding(in: app)
   }
 
   /// Opens the menu bar menu titled `menu` and returns its item titled `title`. Main-menu items
@@ -88,9 +90,9 @@ struct ActivityScreen {
   func pause() { app.buttons["activity.pause"].click() }
 
   /// Closes the Activity window, which leaves SpamWise running.
-  func close() {
+  func close() throws {
     app.typeKey("w", modifierFlags: .command)
-    XCTAssertTrue(
+    try #require(
       Self.modes(in: app).firstMatch.waitForNonExistence(timeout: UITestTiming.transition)
     )
   }
@@ -102,27 +104,27 @@ struct ActivityScreen {
   }
 
   /// Whether the Filtering menu offers to mark the selected decision as an Unwanted Sender.
-  func canMarkSelectionAsUnwantedSender() -> Bool {
+  func canMarkSelectionAsUnwantedSender() throws -> Bool {
     let item = openMenuItem("Mark as Unwanted Sender", in: "Filtering")
-    XCTAssertTrue(item.waitForExistence(timeout: UITestTiming.transition))
+    try #require(item.waitForExistence(timeout: UITestTiming.transition))
     defer { app.typeKey(.escape, modifierFlags: []) }
     return item.isEnabled
   }
 
   /// Asks, from the footer, to leave dry run, which the app confirms first.
-  func startFiltering() -> LiveFilteringConfirmation {
+  func startFiltering() throws -> LiveFilteringConfirmation {
     let button = app.buttons["activity.startFiltering"]
-    XCTAssertTrue(button.waitForExistence(timeout: UITestTiming.transition))
+    try #require(button.waitForExistence(timeout: UITestTiming.transition))
     button.click()
-    return LiveFilteringConfirmation.waitForLanding(in: app)
+    return try LiveFilteringConfirmation.waitForLanding(in: app)
   }
 
   /// Opens Settings on the tab titled by `titleKey`.
-  private func openSettingsPane(_ titleKey: String) {
+  private func openSettingsPane(_ titleKey: String) throws {
     app.typeKey(",", modifierFlags: .command)
     // Native Settings tabs expose only their titles, not SwiftUI accessibility identifiers.
     let tab = app.toolbars.buttons[AppText.localized(titleKey)]
-    XCTAssertTrue(tab.waitForExistence(timeout: UITestTiming.transition))
+    try #require(tab.waitForExistence(timeout: UITestTiming.transition))
     tab.click()
   }
 }

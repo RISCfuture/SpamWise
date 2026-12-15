@@ -55,7 +55,7 @@ guidance informs the design.
   documentation rules, and must report zero strict violations. Production bounds are
   named constants that views read rather than repeat, public APIs carry DocC comments,
   and errors expose localized descriptions, failure reasons and recovery suggestions.
-- Swift Testing cases use prose identifiers. XCTest UI flows use typed screen objects,
+- Swift Testing cases use prose identifiers. Swift Testing UI flows use typed screen objects,
   stable accessibility identifiers and predicate waits.
 - Strict memory safety is on for every package and Xcode target; narrow C and
   Objective-C interop is marked `unsafe` at the expression.

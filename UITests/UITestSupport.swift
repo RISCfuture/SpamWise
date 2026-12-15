@@ -1,4 +1,9 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
+
+/// A class in this bundle, which locates the bundle at run time.
+private final class TestBundleAnchor {}
 
 /// How long the UI tests wait for the app to respond.
 enum UITestTiming {
@@ -45,7 +50,7 @@ enum UITestApplication {
   /// The build products directory, which holds both this runner and the app.
   private static var productsDirectory: URL {
     // The test bundle is <products>/UITests-Runner.app/Contents/PlugIns/UITests.xctest.
-    Bundle(for: UITestCase.self).bundleURL
+    Bundle(for: TestBundleAnchor.self).bundleURL
       .deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
   }
@@ -74,12 +79,15 @@ enum AppText {
   }
 }
 
-/// A UI test that stops at its first failure, since later steps depend on earlier screens.
-class UITestCase: XCTestCase {  // swiftlint:disable:this final_test_case
-  override func setUpWithError() throws {
-    try super.setUpWithError()
-    continueAfterFailure = false
+/// Polls `condition` every tenth of a second until it holds or `timeout` passes.
+@MainActor
+func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+  let deadline = Date(timeIntervalSinceNow: timeout)
+  while !condition() {
+    guard Date.now < deadline else { return false }
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
   }
+  return true
 }
 
 @MainActor
@@ -100,10 +108,7 @@ extension XCUIElement {
 
   /// Waits until `predicate` holds for this element.
   func wait(until predicate: NSPredicate, timeout: TimeInterval = UITestTiming.transition) -> Bool {
-    XCTWaiter.wait(
-      for: [XCTNSPredicateExpectation(predicate: predicate, object: self)],
-      timeout: timeout
-    ) == .completed
+    waitUntil(timeout: timeout) { predicate.evaluate(with: self) }
   }
 
   /// Waits until a switch is on or off.
@@ -126,15 +131,7 @@ extension XCUIElement {
 extension XCUIElementQuery {
   /// Waits until the query matches exactly `count` elements.
   func waitForCount(_ count: Int, timeout: TimeInterval = UITestTiming.transition) -> Bool {
-    XCTWaiter.wait(
-      for: [
-        XCTNSPredicateExpectation(
-          predicate: NSPredicate(format: "count == %@", NSNumber(value: count)),
-          object: self
-        )
-      ],
-      timeout: timeout
-    ) == .completed
+    waitUntil(timeout: timeout) { self.count == count }
   }
 
   /// The elements whose identifier starts with `prefix`, for identifiers that end in a state.

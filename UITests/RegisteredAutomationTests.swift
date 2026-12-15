@@ -1,80 +1,84 @@
-import XCTest
+import Foundation
+import Testing
+import XCUIAutomation
 
 /// App Intents run through the registered signed app, against its automation fixture.
-final class RegisteredAutomationTests: UITestCase {
-  @MainActor private var automation: RegisteredAutomation { RegisteredAutomation() }
+@MainActor
+@Suite(
+  .enabled(
+    if: ProcessInfo.processInfo.environment["SPAMWISE_INTENTS_TEST"] == "1",
+    "Requires the current signed app to be indexed by macOS App Intents."
+  )
+)
+struct `Registered automation` {
+  private let automation = RegisteredAutomation()
 
-  override func setUpWithError() throws {
-    try super.setUpWithError()
-    let environment = ProcessInfo.processInfo.environment
-    try XCTSkipUnless(
-      environment["SPAMWISE_INTENTS_TEST"] == "1",
-      "Requires the current signed app to be indexed by macOS App Intents."
-    )
-    _ = try XCTUnwrap(
-      environment[UITestApplication.registeredAppPathVariable],
+  init() throws {
+    _ = try #require(
+      ProcessInfo.processInfo.environment[UITestApplication.registeredAppPathVariable],
       "Pass the registered signed fixture app path so UI and intents use the same process."
     )
   }
 
-  @MainActor
-  func testStatusReportsTheValidatedLiveFixture() async throws {
-    _ = ActivityScreen.launchCorrectionFixture(automation: true)
+  @Test
+  func `Status reports the validated live fixture`() async throws {
+    _ = try ActivityScreen.launchCorrectionFixture(automation: true)
     let diagnostics = try await automation.status()
-    XCTAssertEqual(diagnostics["dryRun"] as? Bool, false)
-    XCTAssertEqual(diagnostics["validatedAccountCount"] as? Int, 1)
+    try #require(diagnostics["dryRun"] as? Bool == false)
+    try #require(diagnostics["validatedAccountCount"] as? Int == 1)
   }
 
-  @MainActor
-  func testReplayedRequestsReturnTheirFirstReplyAndRecordOnce() async throws {
-    _ = ActivityScreen.launchCorrectionFixture(automation: true)
+  @Test
+  func `Replayed requests return their first reply and record once`() async throws {
+    _ = try ActivityScreen.launchCorrectionFixture(automation: true)
     let preview = automation.preview()
     let firstPreview = try await automation.reply(to: preview)
-    XCTAssertEqual(firstPreview["label"], "junk")
-    XCTAssertEqual(firstPreview["action"], "moveToJunk")
-    XCTAssertEqual(firstPreview["outcome"], "dryRun")
+    try #require(firstPreview["label"] == "junk")
+    try #require(firstPreview["action"] == "moveToJunk")
+    try #require(firstPreview["outcome"] == "dryRun")
     let repeatedPreview = try await automation.reply(to: preview)
-    XCTAssertEqual(repeatedPreview, firstPreview)
+    try #require(repeatedPreview == firstPreview)
 
     let correction = automation.correctAsGood()
     let firstCorrection = try await automation.reply(to: correction)
-    XCTAssertEqual(firstCorrection["label"], "inbox")
-    XCTAssertEqual(firstCorrection["action"], "moveToInbox")
-    XCTAssertEqual(firstCorrection["outcome"], "failed")
+    try #require(firstCorrection["label"] == "inbox")
+    try #require(firstCorrection["action"] == "moveToInbox")
+    try #require(firstCorrection["outcome"] == "failed")
     let repeatedCorrection = try await automation.reply(to: correction)
-    XCTAssertEqual(repeatedCorrection, firstCorrection)
+    try #require(repeatedCorrection == firstCorrection)
 
     let status = try await automation.status()
-    XCTAssertEqual(status["outcomes"] as? [String: Int], ["dryRun": 2, "failed": 1, "noAction": 1])
+    try #require(
+      status["outcomes"] as? [String: Int] == ["dryRun": 2, "failed": 1, "noAction": 1]
+    )
   }
 
-  @MainActor
-  func testCorrectionIntentSavesAnAddressAllowRule() async throws {
-    let activity = ActivityScreen.launchCorrectionFixture(automation: true)
+  @Test
+  func `Correction intent saves an address allow rule`() async throws {
+    let activity = try ActivityScreen.launchCorrectionFixture(automation: true)
     _ = try await automation.reply(to: automation.correctAsGood())
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForAddressRule(.allow))
-    XCTAssertTrue(rules.waitForNoDomainRule())
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForAddressRule(.allow))
+    try #require(rules.waitForNoDomainRule())
   }
 
-  @MainActor
-  func testPhishingIntentSavesNoSenderRule() async throws {
-    let activity = ActivityScreen.launchCorrectionFixture(automation: true)
+  @Test
+  func `Phishing intent saves no sender rule`() async throws {
+    let activity = try ActivityScreen.launchCorrectionFixture(automation: true)
     let reply = try await automation.reply(to: automation.correct(as: "phishing"))
-    XCTAssertEqual(reply["label"], "junk")
-    let rules = activity.openRulesSettings()
-    XCTAssertTrue(rules.waitForNoAddressRule())
-    XCTAssertTrue(rules.waitForNoDomainRule())
+    try #require(reply["label"] == "junk")
+    let rules = try activity.openRulesSettings()
+    try #require(rules.waitForNoAddressRule())
+    try #require(rules.waitForNoDomainRule())
   }
 
-  @MainActor
-  func testExportedDiagnosticsMatchStatus() async throws {
-    _ = ActivityScreen.launchCorrectionFixture(automation: true)
+  @Test
+  func `Exported diagnostics match status`() async throws {
+    _ = try ActivityScreen.launchCorrectionFixture(automation: true)
     let status = try await automation.status()
     let exported = try await automation.exportDiagnostics()
-    XCTAssertEqual(
-      try JSONSerialization.data(withJSONObject: exported, options: .sortedKeys),
-      try JSONSerialization.data(withJSONObject: status, options: .sortedKeys)
-    )
+    let exportedData = try JSONSerialization.data(withJSONObject: exported, options: .sortedKeys)
+    let statusData = try JSONSerialization.data(withJSONObject: status, options: .sortedKeys)
+    try #require(exportedData == statusData)
   }
 }
