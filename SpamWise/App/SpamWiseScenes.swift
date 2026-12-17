@@ -7,11 +7,13 @@ import SpamWiseCore
  Each edition's `App` passes the model its ``SpamWiseAppDelegate`` owns, and what
  differs between the editions: the downloadable edition supplies an
  ``UpdateChecking`` so its update command and settings appear, and the App Store
- edition, which the store keeps current, supplies none.
+ edition, which the store keeps current, supplies none. Only the App Store edition
+ asks once for the user's declared age range.
  */
 public struct SpamWiseScenes: Scene {
   private let model: AppModel
   private let updates: (any UpdateChecking)?
+  private let requestsAgeRange: Bool
   @AppStorage private var showsMenuBarItem: Bool
   @Environment(\.openWindow)
   private var openWindow
@@ -19,6 +21,8 @@ public struct SpamWiseScenes: Scene {
   public var body: some Scene {
     Window("SpamWise", id: "activity") {
       ContentView(model: model)
+        .requestsAgeRangeOnce(isEnabled: requestsAgeRange && !model.services.uiTesting
+          && model.shared.hasLoadedState && !model.router.closesWindowAtLaunch)
     }
     .defaultSize(width: 1060, height: 680)
     .defaultLaunchBehavior(.presented)
@@ -70,10 +74,17 @@ public struct SpamWiseScenes: Scene {
      - model: The app’s single model, from ``SpamWiseAppDelegate/model``.
      - updates: The edition's update checker, or `nil` where the edition cannot
        update itself.
+     - requestsAgeRange: Whether the first window asks once for the user's declared
+       age range, which only the App Store edition does.
    */
-  public init(model: AppModel, updates: (any UpdateChecking)? = nil) {
+  public init(
+    model: AppModel,
+    updates: (any UpdateChecking)? = nil,
+    requestsAgeRange: Bool = false
+  ) {
     self.model = model
     self.updates = updates
+    self.requestsAgeRange = requestsAgeRange
     _showsMenuBarItem = MenuBarLabel.isShown(in: model.services.preferences)
   }
 

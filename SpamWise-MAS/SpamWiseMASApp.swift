@@ -14,7 +14,7 @@ struct SpamWiseMASApp: App {
   @NSApplicationDelegateAdaptor private var delegate: SpamWiseAppDelegate
 
   var body: some Scene {
-    SpamWiseScenes(model: delegate.model)
+    SpamWiseScenes(model: delegate.model, requestsAgeRange: true)
   }
 
   init() {
